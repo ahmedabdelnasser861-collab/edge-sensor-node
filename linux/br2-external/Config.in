@@ -1,0 +1,3 @@
+# Packages of the EDGE external tree appear under
+# "External options -> Edge Sensor Node gateway" in menuconfig.
+# (Gateway package added in Phase 2 step 4.)

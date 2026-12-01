@@ -1,0 +1,38 @@
+# Edge gateway image for QEMU "virt" (64-bit ARM, Cortex-A53).
+#
+# Based on Buildroot's configs/qemu_aarch64_virt_defconfig (2026.02.3) with
+# two build-time changes:
+#  - prebuilt Bootlin glibc toolchain instead of building GCC (saves ~30 min;
+#    glibc matches Rust's aarch64-unknown-linux-gnu target)
+#  - no host QEMU build: the edge-linux image already ships qemu-system-aarch64
+#
+# Build:  make -C /br/buildroot BR2_EXTERNAL=<repo>/linux/br2-external \
+#              O=/br/output/edge edge_qemu_aarch64_defconfig && make -C /br/output/edge
+
+# Architecture
+BR2_aarch64=y
+
+# Toolchain: prebuilt Bootlin aarch64 glibc "stable"
+BR2_TOOLCHAIN_EXTERNAL=y
+BR2_TOOLCHAIN_EXTERNAL_BOOTLIN=y
+BR2_TOOLCHAIN_EXTERNAL_BOOTLIN_AARCH64_GLIBC_STABLE=y
+
+# System (as in the stock QEMU config)
+BR2_GLOBAL_PATCH_DIR="board/qemu/patches"
+BR2_DOWNLOAD_FORCE_CHECK_HASHES=y
+BR2_SYSTEM_DHCP="eth0"
+BR2_TARGET_GENERIC_HOSTNAME="edge-gateway"
+BR2_TARGET_GENERIC_ISSUE="Edge Sensor Node gateway (QEMU aarch64, simulation)"
+
+# Kernel (as in the stock QEMU config)
+BR2_LINUX_KERNEL=y
+BR2_LINUX_KERNEL_CUSTOM_VERSION=y
+BR2_LINUX_KERNEL_CUSTOM_VERSION_VALUE="6.18.7"
+BR2_LINUX_KERNEL_USE_CUSTOM_CONFIG=y
+BR2_LINUX_KERNEL_CUSTOM_CONFIG_FILE="board/qemu/aarch64-virt/linux.config"
+BR2_LINUX_KERNEL_NEEDS_HOST_OPENSSL=y
+
+# Root filesystem
+BR2_TARGET_ROOTFS_EXT2=y
+BR2_TARGET_ROOTFS_EXT2_4=y
+# BR2_TARGET_ROOTFS_TAR is not set
