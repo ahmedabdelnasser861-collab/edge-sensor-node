@@ -31,17 +31,30 @@ if [ $# -eq 0 ]; then
     set -- bash
 fi
 
+WS_HASH="$(printf '%s' "$TOPDIR" | shasum | cut -c1-8)"
+
+# Create a named volume owned by the host user (new volumes belong to root).
+ensure_volume() {
+    if ! docker volume inspect "$1" >/dev/null 2>&1; then
+        docker volume create "$1" >/dev/null
+        docker run --rm -v "$1":/v "$IMAGE" chown "$(id -u):$(id -g)" /v
+        echo "dev.sh: created volume $1" >&2
+    fi
+}
+
 EXTRA_MOUNTS=()
 if [ "$(uname -s)" = "Darwin" ]; then
     # One volume per workspace, named after a hash of its path.
-    VOLUME="edge-zephyr-$(printf '%s' "$TOPDIR" | shasum | cut -c1-8)"
-    if ! docker volume inspect "$VOLUME" >/dev/null 2>&1; then
-        docker volume create "$VOLUME" >/dev/null
-        # New volumes are owned by root; hand this one to the host user.
-        docker run --rm -v "$VOLUME":/v "$IMAGE" chown "$(id -u):$(id -g)" /v
-        echo "dev.sh: created volume $VOLUME for /work/zephyr (run 'west update' to fill it)" >&2
-    fi
-    EXTRA_MOUNTS=(-v "$VOLUME":/work/zephyr)
+    ensure_volume "edge-zephyr-$WS_HASH"
+    EXTRA_MOUNTS+=(-v "edge-zephyr-$WS_HASH":/work/zephyr)
+fi
+
+# Optional: a Buildroot volume at /br (source, downloads, output). Buildroot
+# needs a case-sensitive Linux filesystem, so it never lives in the macOS
+# folder. Enabled by scripts/linux-dev.sh.
+if [ "${EDGE_DEV_BR_VOLUME:-0}" = "1" ]; then
+    ensure_volume "edge-br-$WS_HASH"
+    EXTRA_MOUNTS+=(-v "edge-br-$WS_HASH":/br)
 fi
 
 exec docker run --rm $TTY_FLAGS \
