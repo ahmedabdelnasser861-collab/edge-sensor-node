@@ -1,0 +1,28 @@
+/*
+ * Devicetree overlay for native_sim, applied automatically because the
+ * file name matches the board. It adds the simulated sensor to the board's
+ * hardware description; on a real board this file would instead describe
+ * e.g. an SHT4x on an I2C bus, and the application code would not change.
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/ {
+	aliases {
+		/* The application looks up the sensor by this alias only. */
+		ambient-sensor = &th_sensor;
+	};
+
+	th_sensor: th-sensor {
+		compatible = "edge,fake-th";
+		status = "okay";
+		base-temp-mc = <22000>;           /* 22.0 °C   */
+		temp-amplitude-mc = <3000>;       /* +/- 3.0 °C */
+		temp-noise-mc = <200>;            /* +/- 0.2 °C */
+		base-humidity-mpct = <45000>;     /* 45.0 %RH  */
+		humidity-amplitude-mpct = <10000>;/* +/- 10 %RH */
+		humidity-noise-mpct = <500>;      /* +/- 0.5 %RH */
+		period-ms = <20000>;              /* one "day" every 20 s */
+		seed = <12345>;
+	};
+};
