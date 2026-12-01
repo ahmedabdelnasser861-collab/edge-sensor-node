@@ -2,7 +2,7 @@
 name = "edge-gateway"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.88"  # = Rust in Buildroot 2026.02.3 (host-rust-bin), the target build toolchain
 license = "Apache-2.0"
 description = "Gateway for the Edge Sensor Node: receives, validates and publishes measurement frames"
 publish = false
@@ -21,3 +21,11 @@ serde_json = "1.0.154"
 
 [dev-dependencies]
 nix = { version = "0.32.0", default-features = false, features = ["term", "poll", "fs"] }
+
+# Release build for the target: small and fast to load. Buildroot strips
+# the binary again when installing it.
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
