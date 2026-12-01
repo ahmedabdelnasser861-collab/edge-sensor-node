@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+menu "Edge Sensor Node libraries"
+
+config EDGE_MOVING_AVG
+	bool "Integer moving-average filter"
+	help
+	  O(1) integer moving average over a caller-provided ring buffer.
+	  See include/edge/moving_avg.h.
+
+endmenu

@@ -2,3 +2,4 @@
 # Module-level Kconfig: shown under "Modules -> edge_sensor_node" in menuconfig.
 
 rsource "drivers/Kconfig"
+rsource "lib/Kconfig"
