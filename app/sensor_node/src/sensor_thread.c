@@ -56,7 +56,8 @@ static bool plausible(const struct th_sample *s)
 
 static int read_sensor(struct th_sample *s)
 {
-	struct sensor_value t, rh;
+	struct sensor_value t;
+	struct sensor_value rh;
 	int rc = sensor_sample_fetch(sensor);
 
 	if (rc != 0) {

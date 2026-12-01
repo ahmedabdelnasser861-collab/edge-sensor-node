@@ -108,6 +108,10 @@ static int cmd_stall(const struct shell *sh, size_t argc, char **argv)
 	return -EINVAL;
 }
 
+/* The SHELL_CMD* macros expand to a conditional whose branches clang-tidy
+ * sees as identical (inside Zephyr's macro, not in our code).
+ */
+/* NOLINTBEGIN(bugprone-branch-clone) */
 SHELL_STATIC_SUBCMD_SET_CREATE(node_cmds,
 	SHELL_CMD(status, NULL, "Show latest values and counters", cmd_status),
 	SHELL_CMD(frame, NULL, "Hex dump of the last frame sent", cmd_frame),
@@ -117,3 +121,4 @@ SHELL_STATIC_SUBCMD_SET_CREATE(node_cmds,
 	SHELL_SUBCMD_SET_END);
 
 SHELL_CMD_REGISTER(node, &node_cmds, "Edge sensor node commands", NULL);
+/* NOLINTEND(bugprone-branch-clone) */

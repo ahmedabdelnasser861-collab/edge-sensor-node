@@ -24,14 +24,23 @@
 #define OFF_FLAGS   15U
 #define OFF_CRC     16U
 
+/* CRC-16/CCITT-FALSE parameters */
+#define CRC16_INIT 0xFFFFU
+#define CRC16_POLY 0x1021U
+#define CRC16_MSB  0x8000U
+
+/* Wire units are 1/100, internal units 1/1000: divide by 10. */
+#define MILLI_PER_CENTI 10
+
 uint16_t frame_crc16(const uint8_t *data, size_t len)
 {
-	uint16_t crc = 0xFFFFU;
+	uint16_t crc = CRC16_INIT;
 
 	for (size_t i = 0; i < len; i++) {
 		crc ^= (uint16_t)((uint16_t)data[i] << 8);
 		for (int bit = 0; bit < 8; bit++) {
-			crc = (crc & 0x8000U) ? (uint16_t)((crc << 1) ^ 0x1021U) : (uint16_t)(crc << 1);
+			crc = (crc & CRC16_MSB) ? (uint16_t)((crc << 1) ^ CRC16_POLY)
+						: (uint16_t)(crc << 1);
 		}
 	}
 	return crc;
@@ -132,7 +141,9 @@ static int64_t milli_to_centi(int32_t milli)
 {
 	const int64_t m = milli;
 
-	return (m >= 0) ? (m + 5) / 10 : (m - 5) / 10;
+	const int64_t half = MILLI_PER_CENTI / 2;
+
+	return (m >= 0) ? (m + half) / MILLI_PER_CENTI : (m - half) / MILLI_PER_CENTI;
 }
 
 int16_t frame_temp_from_milli(int32_t milli_deg)

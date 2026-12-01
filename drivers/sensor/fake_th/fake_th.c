@@ -31,6 +31,19 @@ LOG_MODULE_REGISTER(fake_th, CONFIG_SENSOR_LOG_LEVEL);
 #define RH_MIN_MPCT 0
 #define RH_MAX_MPCT 100000
 
+/* Angles in decidegrees: a full sine period is 3600, half of it 1800. */
+#define DECIDEG_PER_TURN  3600U
+#define DECIDEG_HALF_TURN 1800
+/* sin_permille() returns values scaled by 1000. */
+#define PERMILLE 1000
+
+/* Shift triple (13, 17, 5) of Marsaglia's 32-bit xorshift generator
+ * ("Xorshift RNGs", J. Stat. Software, 2003): full period 2^32 - 1.
+ */
+#define XORSHIFT_A 13
+#define XORSHIFT_B 17
+#define XORSHIFT_C 5
+
 /* Per-instance constants, generated from devicetree at build time (ROM). */
 struct fake_th_config {
 	int32_t base_temp_mc;
@@ -59,9 +72,9 @@ struct fake_th_data {
  */
 static int32_t sin_permille(uint32_t decideg)
 {
-	const int64_t pi = 1800; /* 180.0 degrees */
+	const int64_t pi = DECIDEG_HALF_TURN; /* 180.0 degrees */
 	int32_t sign = 1;
-	int64_t x = decideg % 3600U;
+	int64_t x = decideg % DECIDEG_PER_TURN;
 
 	if (x >= pi) {
 		x -= pi;
@@ -69,7 +82,7 @@ static int32_t sin_permille(uint32_t decideg)
 	}
 
 	const int64_t p = x * (pi - x);
-	const int64_t num = 16 * p * 1000;
+	const int64_t num = 16 * p * PERMILLE;
 	const int64_t den = 5 * pi * pi - 4 * p;
 
 	return sign * (int32_t)(num / den);
@@ -80,9 +93,9 @@ static uint32_t xorshift32(uint32_t *state)
 {
 	uint32_t x = *state;
 
-	x ^= x << 13;
-	x ^= x >> 17;
-	x ^= x << 5;
+	x ^= x << XORSHIFT_A;
+	x ^= x >> XORSHIFT_B;
+	x ^= x << XORSHIFT_C;
 	*state = x;
 	return x;
 }
@@ -120,14 +133,14 @@ static int fake_th_sample_fetch(const struct device *dev, enum sensor_channel ch
 	}
 
 	const uint64_t now_ms = (uint64_t)k_uptime_get();
-	const uint32_t phase = (uint32_t)((now_ms % cfg->period_ms) * 3600U / cfg->period_ms);
+	const uint32_t phase = (uint32_t)((now_ms % cfg->period_ms) * DECIDEG_PER_TURN / cfg->period_ms);
 	const int32_t s = sin_permille(phase);
 
-	data->temp_mc = cfg->base_temp_mc + (int32_t)((int64_t)cfg->temp_amp_mc * s / 1000) +
+	data->temp_mc = cfg->base_temp_mc + (int32_t)((int64_t)cfg->temp_amp_mc * s / PERMILLE) +
 			noise(&data->rng, cfg->temp_noise_mc);
 
 	/* Humidity moves opposite to temperature, as it does in a real room. */
-	int32_t rh = cfg->base_rh_mpct - (int32_t)((int64_t)cfg->rh_amp_mpct * s / 1000) +
+	int32_t rh = cfg->base_rh_mpct - (int32_t)((int64_t)cfg->rh_amp_mpct * s / PERMILLE) +
 		     noise(&data->rng, cfg->rh_noise_mpct);
 
 	data->rh_mpct = CLAMP(rh, RH_MIN_MPCT, RH_MAX_MPCT);
