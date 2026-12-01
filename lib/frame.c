@@ -124,15 +124,20 @@ int frame_decode_measurement(const uint8_t *buf, size_t len, struct frame_measur
 	return FRAME_OK;
 }
 
-/* milli -> centi, rounded to nearest, halves away from zero */
-static int32_t milli_to_centi(int32_t milli)
+/* milli -> centi, rounded to nearest, halves away from zero.
+ * Done in 64 bits: in 32 bits, INT32_MAX + 5 would be signed overflow,
+ * which is undefined behaviour in C (found with -fsanitize=undefined).
+ */
+static int64_t milli_to_centi(int32_t milli)
 {
-	return (milli >= 0) ? (milli + 5) / 10 : (milli - 5) / 10;
+	const int64_t m = milli;
+
+	return (m >= 0) ? (m + 5) / 10 : (m - 5) / 10;
 }
 
 int16_t frame_temp_from_milli(int32_t milli_deg)
 {
-	int32_t c = milli_to_centi(milli_deg);
+	int64_t c = milli_to_centi(milli_deg);
 
 	if (c > INT16_MAX) {
 		return INT16_MAX;
@@ -145,7 +150,7 @@ int16_t frame_temp_from_milli(int32_t milli_deg)
 
 uint16_t frame_rh_from_milli(int32_t milli_pct)
 {
-	int32_t c = milli_to_centi(milli_pct);
+	int64_t c = milli_to_centi(milli_pct);
 
 	if (c < 0) {
 		return 0U;
