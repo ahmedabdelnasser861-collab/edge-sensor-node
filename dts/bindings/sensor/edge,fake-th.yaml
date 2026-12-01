@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  Simulated ambient temperature and relative humidity sensor.
+
+  There is no hardware behind this node. The driver computes
+      value(t) = base + amplitude * sin(2*pi*t / period) + noise
+  from the kernel uptime, with deterministic pseudo-random noise, so the
+  data looks like a slowly drifting room climate and is reproducible
+  for a given seed.
+
+  Units: temperature in milli-degrees Celsius (m°C), humidity in
+  milli-percent relative humidity (m%RH). Devicetree cells are 32-bit, so
+  negative values must be written in parentheses, e.g. <(-5000)>.
+
+  Example:
+    th_sensor: th-sensor {
+        compatible = "edge,fake-th";
+        base-temp-mc = <22000>;
+        temp-amplitude-mc = <3000>;
+    };
+
+compatible: "edge,fake-th"
+
+include: sensor-device.yaml
+
+properties:
+  base-temp-mc:
+    type: int
+    default: 22000
+    description: Mean temperature in m°C.
+
+  temp-amplitude-mc:
+    type: int
+    default: 3000
+    description: Peak deviation of the temperature sine wave in m°C.
+
+  temp-noise-mc:
+    type: int
+    default: 200
+    description: Peak uniform noise added to each temperature sample in m°C.
+
+  base-humidity-mpct:
+    type: int
+    default: 45000
+    description: Mean relative humidity in m%RH.
+
+  humidity-amplitude-mpct:
+    type: int
+    default: 10000
+    description: Peak deviation of the humidity sine wave in m%RH.
+
+  humidity-noise-mpct:
+    type: int
+    default: 500
+    description: Peak uniform noise added to each humidity sample in m%RH.
+
+  period-ms:
+    type: int
+    default: 60000
+    description: Period of the sine wave in milliseconds. Must be > 0.
+
+  seed:
+    type: int
+    default: 1
+    description: Seed for the noise generator (0 is replaced by 1).

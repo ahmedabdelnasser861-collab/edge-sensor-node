@@ -1,0 +1,3 @@
+# Vendor prefixes used by this repository's devicetree bindings.
+# Format: <prefix><TAB><description>
+edge	Edge Sensor Node portfolio project (not a real vendor)

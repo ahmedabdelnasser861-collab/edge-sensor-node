@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
+# Module-level Kconfig: shown under "Modules -> edge_sensor_node" in menuconfig.
+
+rsource "drivers/Kconfig"

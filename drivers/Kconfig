@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+menu "Edge Sensor Node drivers"
+
+rsource "sensor/Kconfig"
+
+endmenu

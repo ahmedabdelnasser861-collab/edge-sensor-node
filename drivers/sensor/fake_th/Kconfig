@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+
+config FAKE_TH
+	bool "Simulated temperature/humidity sensor"
+	default y
+	depends on DT_HAS_EDGE_FAKE_TH_ENABLED
+	help
+	  Driver for the "edge,fake-th" devicetree compatible. Produces a
+	  slow sine wave plus deterministic pseudo-random noise, and supports
+	  fault injection for testing. It is enabled automatically when an
+	  enabled devicetree node uses this compatible.

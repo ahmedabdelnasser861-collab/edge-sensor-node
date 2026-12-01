@@ -1,0 +1,11 @@
+# Declares this repository as a Zephyr module. Zephyr's build discovers it
+# through west and then:
+#  - adds our CMakeLists.txt (drivers, shared libraries) to every build,
+#  - adds our Kconfig to the menu tree,
+#  - adds this directory as a devicetree root (dts/bindings/...).
+name: edge_sensor_node
+build:
+  cmake: .
+  kconfig: Kconfig
+  settings:
+    dts_root: .
