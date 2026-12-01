@@ -75,3 +75,40 @@ jobs:
             edge-sensor-node/build/twister/**/handler.log
           if-no-files-found: ignore
           retention-days: 14
+
+  gateway:
+    name: Rust gateway (fmt, clippy, tests, MSRV 1.88)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # Mount a runner directory at /br instead of a Docker volume, so the
+      # crate download cache can be saved between runs.
+      EDGE_BR_DIR: ${{ github.workspace }}/br
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          path: edge-sensor-node
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build edge-linux image (cached)
+        uses: docker/build-push-action@v7
+        with:
+          context: edge-sensor-node/docker
+          file: edge-sensor-node/docker/linux.Dockerfile
+          tags: edge-linux:latest
+          load: true
+          cache-from: type=gha,scope=edge-linux
+          cache-to: type=gha,mode=max,scope=edge-linux
+
+      - name: Cache crate downloads
+        uses: actions/cache@v6
+        with:
+          path: br/cargo-home
+          key: cargo-${{ runner.os }}-${{ hashFiles('edge-sensor-node/gateway/Cargo.lock') }}
+
+      - name: fmt, clippy, tests (1.100.1 and MSRV 1.88.0)
+        run: edge-sensor-node/scripts/linux-dev.sh scripts/ci-gateway.sh
