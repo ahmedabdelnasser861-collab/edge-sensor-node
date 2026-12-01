@@ -88,6 +88,12 @@ impl StreamDecoder {
         std::iter::from_fn(|| self.next_item()).collect()
     }
 
+    /// Discard a partially received frame, e.g. after the link was
+    /// reopened: its rest will never arrive. Counted as skipped bytes.
+    pub fn clear(&mut self) {
+        self.skip(self.buf.len());
+    }
+
     /// Bytes buffered while waiting for the rest of a frame.
     pub fn pending(&self) -> usize {
         self.buf.len()

@@ -11,6 +11,13 @@ publish = false
 name = "edge_gateway"
 path = "src/lib.rs"
 
-# The frame decoder, validation and link monitor use only the standard
-# library. Dependencies for the service itself are added in step 3.
+# Kept small on purpose (smaller binary, simpler cross-build, fewer
+# supply-chain risks): serde/serde_json for the JSON output, nix for
+# termios (raw serial mode) and poll(). Exact versions are in Cargo.lock.
 [dependencies]
+nix = { version = "0.32.0", default-features = false, features = ["term", "poll", "fs"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+
+[dev-dependencies]
+nix = { version = "0.32.0", default-features = false, features = ["term", "poll", "fs"] }

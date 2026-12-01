@@ -11,6 +11,8 @@
 
 use std::time::{Duration, Instant};
 
+use serde::Serialize;
+
 use crate::frame::Measurement;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -30,7 +32,9 @@ impl Default for MonitorConfig {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Serialised as `{"event":"seq_gap","expected":19,"received":29}` etc.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(tag = "event", rename_all = "snake_case")]
 pub enum LinkEvent {
     /// First valid frame since the gateway started.
     FirstFrame { seq: u16 },
