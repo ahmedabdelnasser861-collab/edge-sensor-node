@@ -55,6 +55,9 @@ fi
 if [ "${EDGE_DEV_BR_VOLUME:-0}" = "1" ]; then
     ensure_volume "edge-br-$WS_HASH"
     EXTRA_MOUNTS+=(-v "edge-br-$WS_HASH":/br)
+    # Keep cargo's crate download cache across container runs (--rm would
+    # otherwise discard it). The Rust toolchain itself stays in the image.
+    EXTRA_MOUNTS+=(-e CARGO_HOME=/br/cargo-home)
 fi
 
 exec docker run --rm $TTY_FLAGS \
