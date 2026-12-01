@@ -1,0 +1,16 @@
+[package]
+name = "edge-gateway"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "Apache-2.0"
+description = "Gateway for the Edge Sensor Node: receives, validates and publishes measurement frames"
+publish = false
+
+[lib]
+name = "edge_gateway"
+path = "src/lib.rs"
+
+# The frame decoder, validation and link monitor use only the standard
+# library. Dependencies for the service itself are added in step 3.
+[dependencies]
