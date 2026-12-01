@@ -1,6 +1,6 @@
 # Development and CI image for the Edge Sensor Node project.
 #
-# The same image is used on the developer laptop (via Colima/Docker on macOS)
+# The same image is used on the developer laptop (Docker Desktop on macOS)
 # and in GitHub Actions, so "works locally" and "works in CI" mean the same
 # thing.
 #
@@ -42,6 +42,11 @@ ENV ZEPHYR_TOOLCHAIN_VARIANT=host
 # first finding so Twister reports a failure instead of a printed warning.
 ENV UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
 ENV ASAN_OPTIONS=halt_on_error=1:detect_leaks=0
+
+# Static analysis of our C code (scripts/static-analysis.sh).
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        cppcheck clang-tidy \
+    && rm -rf /var/lib/apt/lists/*
 
 # Writable HOME for ccache / west when running as an arbitrary UID.
 ENV HOME=/tmp/home
