@@ -25,6 +25,21 @@ config SENSOR_NODE_FILTER_WINDOW
 	default 8
 	range 1 64
 
+config SENSOR_NODE_FILTER_RESET_GAP_MS
+	int "Restart the filter after a data gap longer than this (ms)"
+	default 500
+	help
+	  If no valid sample arrived for this long (sensor failure, stalled
+	  thread), the moving average is restarted so old and new data are
+	  not mixed.
+
+config SENSOR_NODE_FRAME_EVERY
+	int "Send a frame to the gateway every N samples"
+	default 10
+	range 1 1000
+	help
+	  With the default 100 ms sample period, 10 gives one frame per second.
+
 config SENSOR_NODE_LOG_EVERY
 	int "Log processed values every N samples (0 = never)"
 	default 10

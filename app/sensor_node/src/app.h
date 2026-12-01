@@ -15,6 +15,8 @@
 #include <stdint.h>
 #include <zephyr/kernel.h>
 
+#include <edge/frame.h>
+
 /** One raw reading, passed by value through the message queue. */
 struct th_sample {
 	uint32_t ts_ms;  /**< uptime when sampled */
@@ -23,17 +25,26 @@ struct th_sample {
 	int32_t rh_mpct; /**< milli %RH */
 };
 
+/** Counters owned by the sensor thread (lock-free atomics). */
+struct sensor_counters {
+	uint32_t fetch_errors; /**< sensor_sample_fetch()/channel_get() failures */
+	uint32_t range_errors; /**< readings rejected by the plausibility check */
+	uint32_t queue_drops;  /**< samples dropped because the queue was full */
+	uint32_t overruns;     /**< sensor periods missed (thread ran late) */
+};
+
 /** Consistent snapshot of the node state (see app_status_get()). */
 struct app_status {
 	struct th_sample last_raw;
 	int32_t temp_avg_mc;
 	int32_t rh_avg_mpct;
 	bool filter_full;
-	uint32_t processed;    /**< samples consumed by the processing thread */
-	uint32_t fetch_errors; /**< sensor_sample_fetch() failures */
-	uint32_t queue_drops;  /**< samples dropped because the queue was full */
-	uint32_t overruns;     /**< sensor periods missed (thread ran late) */
-	uint32_t wdt_expired;  /**< bit mask of enum app_thread_id */
+	uint32_t processed;     /**< samples consumed by the processing thread */
+	uint32_t filter_resets; /**< filter restarts after a gap in the data */
+	struct sensor_counters sensor;
+	uint32_t wdt_expired;   /**< bit mask of enum app_thread_id */
+	uint32_t frames_sent;
+	uint8_t last_frame[FRAME_MEAS_LEN];
 };
 
 enum app_thread_id {
@@ -48,7 +59,11 @@ extern struct k_msgq sample_q;
 /* Threads */
 int sensor_thread_start(void);
 void proc_thread_start(void);
-void sensor_thread_counters(uint32_t *fetch_errors, uint32_t *queue_drops, uint32_t *overruns);
+void sensor_thread_counters(struct sensor_counters *c);
+
+/* Uplink to the gateway (UART selected by the gateway-uart alias) */
+int uplink_init(void);
+void uplink_send(const uint8_t *buf, size_t len);
 
 /** Thread-safe copy of the current state. */
 void app_status_get(struct app_status *out);

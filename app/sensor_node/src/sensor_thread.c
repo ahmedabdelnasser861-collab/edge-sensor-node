@@ -33,8 +33,26 @@ K_THREAD_STACK_DEFINE(sensor_stack, SENSOR_STACK_SIZE);
 static struct k_thread sensor_thread_data;
 
 static atomic_t fetch_errors;
+static atomic_t range_errors;
 static atomic_t queue_drops;
 static atomic_t overruns;
+
+/*
+ * Plausibility limits: the measuring range of a typical digital T/RH
+ * sensor (e.g. SHT4x: -40..125 °C, 0..100 %RH). Anything outside cannot be
+ * a valid measurement and must not reach the filter, where one bad value
+ * would distort the average for a whole window.
+ */
+#define TEMP_MIN_MC (-40000)
+#define TEMP_MAX_MC 125000
+#define RH_MIN_MPCT 0
+#define RH_MAX_MPCT 100000
+
+static bool plausible(const struct th_sample *s)
+{
+	return s->temp_mc >= TEMP_MIN_MC && s->temp_mc <= TEMP_MAX_MC &&
+	       s->rh_mpct >= RH_MIN_MPCT && s->rh_mpct <= RH_MAX_MPCT;
+}
 
 static int read_sensor(struct th_sample *s)
 {
@@ -78,6 +96,7 @@ static void sensor_thread(void *p1, void *p2, void *p3)
 	const int64_t period = CONFIG_SENSOR_NODE_SAMPLE_PERIOD_MS;
 	int64_t deadline = k_uptime_get();
 	uint16_t seq = 0;
+	uint32_t bad_in_a_row = 0;
 
 	supervisor_register(APP_THREAD_SENSOR, CONFIG_SENSOR_NODE_SENSOR_WDT_MS);
 
@@ -88,12 +107,24 @@ static void sensor_thread(void *p1, void *p2, void *p3)
 		supervisor_check_stall(APP_THREAD_SENSOR);
 
 		rc = read_sensor(&s);
+		if (rc == 0 && !plausible(&s)) {
+			atomic_inc(&range_errors);
+			rc = -ERANGE;
+		} else if (rc != 0) {
+			atomic_inc(&fetch_errors);
+		}
+
 		if (rc == 0) {
+			if (bad_in_a_row > 0U) {
+				LOG_INF("sensor recovered after %u bad samples", bad_in_a_row);
+				bad_in_a_row = 0U;
+			}
 			s.seq = seq++;
 			enqueue_drop_oldest(&s);
-		} else {
-			atomic_inc(&fetch_errors);
-			LOG_WRN("sensor read failed: %d", rc);
+		} else if (bad_in_a_row++ == 0U) {
+			/* Log the transition only, not every failed sample. */
+			LOG_WRN("sensor %s (%d)", (rc == -ERANGE) ? "value out of range" : "read failed",
+				rc);
 		}
 
 		/* Alive: feed even if the sensor failed. The watchdog checks that
@@ -126,9 +157,10 @@ int sensor_thread_start(void)
 	return 0;
 }
 
-void sensor_thread_counters(uint32_t *errors, uint32_t *drops, uint32_t *late)
+void sensor_thread_counters(struct sensor_counters *c)
 {
-	*errors = (uint32_t)atomic_get(&fetch_errors);
-	*drops = (uint32_t)atomic_get(&queue_drops);
-	*late = (uint32_t)atomic_get(&overruns);
+	c->fetch_errors = (uint32_t)atomic_get(&fetch_errors);
+	c->range_errors = (uint32_t)atomic_get(&range_errors);
+	c->queue_drops = (uint32_t)atomic_get(&queue_drops);
+	c->overruns = (uint32_t)atomic_get(&overruns);
 }

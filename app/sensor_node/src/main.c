@@ -2,8 +2,9 @@
  * Edge Sensor Node - application entry point.
  *
  * main() only wires the system together in a defined order:
- *   1. task watchdog, 2. processing thread (consumer), 3. sensor thread
- *   (producer). Starting the consumer first means no early samples pile up.
+ *   1. task watchdog, 2. uplink UART, 3. processing thread (consumer),
+ *   4. sensor thread (producer). Starting the consumer first means no
+ *   early samples pile up.
  * After that main() returns; the threads keep running.
  *
  * SPDX-License-Identifier: Apache-2.0
@@ -28,6 +29,11 @@ int main(void)
 	LOG_INF("Edge Sensor Node booted on %s", CONFIG_BOARD_TARGET);
 
 	rc = supervisor_init();
+	if (rc != 0) {
+		return rc;
+	}
+
+	rc = uplink_init();
 	if (rc != 0) {
 		return rc;
 	}

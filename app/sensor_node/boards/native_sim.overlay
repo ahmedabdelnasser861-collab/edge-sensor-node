@@ -9,8 +9,9 @@
 
 / {
 	aliases {
-		/* The application looks up the sensor by this alias only. */
+		/* The application looks up its hardware by these aliases only. */
 		ambient-sensor = &th_sensor;
+		gateway-uart = &uart1;
 	};
 
 	th_sensor: th-sensor {
@@ -25,4 +26,11 @@
 		period-ms = <20000>;              /* one "day" every 20 s */
 		seed = <12345>;
 	};
+};
+
+/* Second UART for the binary uplink to the gateway. native_sim connects it
+ * to its own pseudo-terminal (/dev/pts/N, printed at start-up).
+ */
+&uart1 {
+	status = "okay";
 };
