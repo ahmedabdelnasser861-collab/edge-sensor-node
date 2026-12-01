@@ -36,3 +36,6 @@ BR2_LINUX_KERNEL_NEEDS_HOST_OPENSSL=y
 BR2_TARGET_ROOTFS_EXT2=y
 BR2_TARGET_ROOTFS_EXT2_4=y
 # BR2_TARGET_ROOTFS_TAR is not set
+
+# Edge gateway service (this external tree), started by S50edge-gateway
+BR2_PACKAGE_EDGE_GATEWAY=y

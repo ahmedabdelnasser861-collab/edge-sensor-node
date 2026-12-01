@@ -13,6 +13,10 @@ set -eu
 IMAGES="${1:-/br/output/edge/images}"
 [ $# -gt 0 ] && shift
 
+# Forward a host TCP port to the gateway's JSON port in the guest
+# (QEMU user-mode networking). Override with GATEWAY_HOST_PORT=...
+GATEWAY_HOST_PORT="${GATEWAY_HOST_PORT:-5000}"
+
 exec qemu-system-aarch64 \
     -M virt -cpu cortex-a53 -smp 1 -m 256 \
     -nographic \
@@ -20,6 +24,6 @@ exec qemu-system-aarch64 \
     -append "rootwait root=/dev/vda console=ttyAMA0" \
     -drive file="$IMAGES/rootfs.ext4",if=none,format=raw,id=hd0,snapshot=on \
     -device virtio-blk-device,drive=hd0 \
-    -netdev user,id=eth0 \
+    -netdev user,id=eth0,hostfwd=tcp::"$GATEWAY_HOST_PORT"-:5000 \
     -device virtio-net-device,netdev=eth0 \
     "$@"

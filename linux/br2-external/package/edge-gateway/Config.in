@@ -1,0 +1,12 @@
+config BR2_PACKAGE_EDGE_GATEWAY
+	bool "edge-gateway"
+	depends on BR2_PACKAGE_HOST_RUSTC_TARGET_ARCH_SUPPORTS
+	select BR2_PACKAGE_HOST_RUSTC
+	help
+	  Gateway for the Edge Sensor Node: reads 18-byte measurement
+	  frames from a serial link (pty, UART or virtio-serial port),
+	  validates them (length, CRC, bounds, sequence, staleness) and
+	  publishes JSON lines on a TCP port.
+
+	  Started at boot by /etc/init.d/S50edge-gateway; options in
+	  /etc/default/edge-gateway.

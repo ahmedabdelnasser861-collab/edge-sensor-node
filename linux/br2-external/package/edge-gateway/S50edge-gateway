@@ -1,0 +1,69 @@
+#!/bin/sh
+#
+# Start the Edge Sensor Node gateway (BusyBox init, SysV-style script).
+#
+# edge-gateway runs in the foreground, so start-stop-daemon puts it in the
+# background (-b) and writes its PID file (-m). It is started through
+# "sh -c 'exec ...'" only to redirect its log output: exec replaces the
+# shell, so the PID in the PID file is the gateway's own.
+#
+# Not supervised: if the gateway crashes it stays down until restarted
+# (see docs; inittab "respawn" or runit/systemd would restart it).
+
+DAEMON="edge-gateway"
+PIDFILE="/var/run/$DAEMON.pid"
+LOGFILE="/var/log/$DAEMON.log"
+EDGE_GATEWAY_ARGS="--device /dev/vport0p1 --listen 0.0.0.0:5000"
+
+# shellcheck source=/dev/null
+[ -r "/etc/default/$DAEMON" ] && . "/etc/default/$DAEMON"
+
+start() {
+	printf "Starting %s: " "$DAEMON"
+	start-stop-daemon --start --background --make-pidfile \
+		--pidfile "$PIDFILE" --exec /bin/sh \
+		-- -c "exec /usr/bin/$DAEMON $EDGE_GATEWAY_ARGS >>$LOGFILE 2>&1"
+	status=$?
+	if [ "$status" -eq 0 ]; then
+		echo "OK"
+	else
+		echo "FAIL"
+	fi
+	return "$status"
+}
+
+stop() {
+	printf "Stopping %s: " "$DAEMON"
+	start-stop-daemon --stop --pidfile "$PIDFILE" --exec "/usr/bin/$DAEMON"
+	status=$?
+	if [ "$status" -eq 0 ]; then
+		rm -f "$PIDFILE"
+		echo "OK"
+	else
+		echo "FAIL"
+	fi
+	return "$status"
+}
+
+restart() {
+	stop
+	sleep 1
+	start
+}
+
+case "$1" in
+	start)
+		start
+		;;
+	stop)
+		stop
+		;;
+	restart|reload)
+		restart
+		;;
+	*)
+		echo "Usage: $0 {start|stop|restart}"
+		exit 1
+esac
+
+exit $?

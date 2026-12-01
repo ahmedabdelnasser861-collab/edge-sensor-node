@@ -1,0 +1,6 @@
+# Options for edge-gateway, read by /etc/init.d/S50edge-gateway.
+# Apply changes with: /etc/init.d/S50edge-gateway restart
+#
+# /dev/vport0p1 is the first virtio-serial port (QEMU). On real hardware
+# this would be a UART such as /dev/ttymxc1 or /dev/ttyS1.
+EDGE_GATEWAY_ARGS="--device /dev/vport0p1 --listen 0.0.0.0:5000 --stats-s 60"
