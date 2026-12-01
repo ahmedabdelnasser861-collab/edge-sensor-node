@@ -40,6 +40,13 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
 RUN apt-get update && apt-get install -y --no-install-recommends libc6-i386 lib32gcc-s1 \
     && rm -rf /var/lib/apt/lists/*
 
+# MSRV toolchain: Buildroot 2026.02.3 builds the gateway with Rust 1.88.0,
+# so CI also tests with it (cargo +1.88.0 test). Kept in the image so CI does
+# not download it on every run.
+ARG RUST_MSRV=1.88.0
+RUN rustup toolchain install ${RUST_MSRV} --profile minimal \
+    && chmod -R a+rwX /opt/rustup /opt/cargo
+
 # Writable HOME when running as an arbitrary UID.
 ENV HOME=/tmp/home
 RUN mkdir -p /tmp/home && chmod 1777 /tmp/home

@@ -2,7 +2,8 @@
 # Build and test everything, exactly as CI does. Runs inside the edge-dev
 # container, locally or in GitHub Actions:
 #
-#   scripts/dev.sh scripts/ci.sh
+#   scripts/dev.sh scripts/ci.sh                # build + all tests
+#   scripts/dev.sh scripts/ci.sh --build-only   # build the node only (Linux job)
 #
 # Steps: set up the west workspace (if needed), fetch the pinned Zephyr,
 # build the application for native_sim, run all Twister scenarios, and
@@ -35,6 +36,11 @@ cd "$REPO_DIR"
 
 section "Build app/sensor_node for $PLATFORM"
 west build -p -b "$PLATFORM" app/sensor_node -d build/sensor_node
+
+if [ "${1:-}" = "--build-only" ]; then
+    echo "--build-only: skipping Twister"
+    exit 0
+fi
 
 section "Twister: unit tests (tests/) and integration scenarios (app/)"
 rc=0

@@ -52,9 +52,16 @@ fi
 # Optional: a Buildroot volume at /br (source, downloads, output). Buildroot
 # needs a case-sensitive Linux filesystem, so it never lives in the macOS
 # folder. Enabled by scripts/linux-dev.sh.
+# In CI, set EDGE_BR_DIR to a host directory instead, so the CI cache can
+# save the download cache (/br/dl) between runs.
 if [ "${EDGE_DEV_BR_VOLUME:-0}" = "1" ]; then
-    ensure_volume "edge-br-$WS_HASH"
-    EXTRA_MOUNTS+=(-v "edge-br-$WS_HASH":/br)
+    if [ -n "${EDGE_BR_DIR:-}" ]; then
+        mkdir -p "$EDGE_BR_DIR"
+        EXTRA_MOUNTS+=(-v "$(cd "$EDGE_BR_DIR" && pwd)":/br)
+    else
+        ensure_volume "edge-br-$WS_HASH"
+        EXTRA_MOUNTS+=(-v "edge-br-$WS_HASH":/br)
+    fi
     # Keep cargo's crate download cache across container runs (--rm would
     # otherwise discard it). The Rust toolchain itself stays in the image.
     EXTRA_MOUNTS+=(-e CARGO_HOME=/br/cargo-home)
