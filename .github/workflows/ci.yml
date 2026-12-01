@@ -1,114 +1,34 @@
-# Build the Zephyr application and run all Twister tests on native_sim.
-#
-# All build/test logic lives in scripts/ci.sh and runs inside the same
-# Docker image (docker/Dockerfile) used for local development, so a local
-# `scripts/dev.sh scripts/ci.sh` reproduces this job.
 name: CI
 
 on:
   push:
   pull_request:
-  workflow_dispatch:
-
-permissions:
-  contents: read
-
-# A newer push to the same branch cancels the older, still running job.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   zephyr:
-    name: Zephyr build + Twister (native_sim)
+    name: Zephyr build and tests
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
-
     steps:
-      # The west manifest expects the repo in <workspace>/edge-sensor-node,
-      # with Zephyr fetched next to it.
-      - name: Check out
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           path: edge-sensor-node
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+      - name: Build Docker image
+        run: docker build -t edge-dev edge-sensor-node/docker
 
-      - name: Build dev image (cached)
-        uses: docker/build-push-action@v7
-        with:
-          context: edge-sensor-node/docker
-          tags: edge-dev:latest
-          load: true
-          cache-from: type=gha,scope=edge-dev
-          cache-to: type=gha,mode=max,scope=edge-dev
-
-      # Zephyr sources only change when west.yml changes.
-      - name: Cache west workspace
-        uses: actions/cache@v6
-        with:
-          path: |
-            .west
-            zephyr
-          key: west-${{ runner.os }}-${{ hashFiles('edge-sensor-node/west.yml') }}
-
-      - name: Build and run Twister
+      - name: Build app and run Twister
         run: edge-sensor-node/scripts/dev.sh scripts/ci.sh
 
-      - name: Publish test summary
-        if: always()
-        run: |
-          if [ -f edge-sensor-node/build/twister/summary.md ]; then
-            cat edge-sensor-node/build/twister/summary.md >> "$GITHUB_STEP_SUMMARY"
-          fi
-
-      - name: Upload Twister reports and logs
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: twister-report
-          path: |
-            edge-sensor-node/build/twister/twister.json
-            edge-sensor-node/build/twister/twister.xml
-            edge-sensor-node/build/twister/summary.md
-            edge-sensor-node/build/twister/**/handler.log
-          if-no-files-found: ignore
-          retention-days: 14
-
   gateway:
-    name: Rust gateway (fmt, clippy, tests, MSRV 1.88)
+    name: Rust gateway
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    env:
-      # Mount a runner directory at /br instead of a Docker volume, so the
-      # crate download cache can be saved between runs.
-      EDGE_BR_DIR: ${{ github.workspace }}/br
-
     steps:
-      - name: Check out
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           path: edge-sensor-node
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+      - name: Build Docker image
+        run: docker build -t edge-linux -f edge-sensor-node/docker/linux.Dockerfile edge-sensor-node/docker
 
-      - name: Build edge-linux image (cached)
-        uses: docker/build-push-action@v7
-        with:
-          context: edge-sensor-node/docker
-          file: edge-sensor-node/docker/linux.Dockerfile
-          tags: edge-linux:latest
-          load: true
-          cache-from: type=gha,scope=edge-linux
-          cache-to: type=gha,mode=max,scope=edge-linux
-
-      - name: Cache crate downloads
-        uses: actions/cache@v6
-        with:
-          path: br/cargo-home
-          key: cargo-${{ runner.os }}-${{ hashFiles('edge-sensor-node/gateway/Cargo.lock') }}
-
-      - name: fmt, clippy, tests (1.100.1 and MSRV 1.88.0)
+      - name: Format, clippy and tests
         run: edge-sensor-node/scripts/linux-dev.sh scripts/ci-gateway.sh

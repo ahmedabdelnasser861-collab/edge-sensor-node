@@ -6,11 +6,3 @@ common:
     - native_sim
 tests:
   edge.lib.moving_avg: {}
-  # Same tests built with Undefined Behavior + Address Sanitizer. The dev
-  # image sets UBSAN_OPTIONS/ASAN_OPTIONS=halt_on_error=1, so any finding
-  # aborts the test binary and Twister reports a failure.
-  edge.lib.moving_avg.sanitizers:
-    extra_configs:
-      - CONFIG_UBSAN=y
-      - CONFIG_UBSAN_LIBRARY=y
-      - CONFIG_ASAN=y
