@@ -7,4 +7,10 @@ config EDGE_MOVING_AVG
 	  O(1) integer moving average over a caller-provided ring buffer.
 	  See include/edge/moving_avg.h.
 
+config EDGE_FRAME
+	bool "Sensor node -> gateway frame encoder/decoder"
+	help
+	  Fixed 18-byte binary measurement frame with CRC-16/CCITT-FALSE.
+	  See include/edge/frame.h and docs/frame-format.md.
+
 endmenu
