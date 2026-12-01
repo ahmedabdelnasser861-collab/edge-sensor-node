@@ -1,0 +1,88 @@
+# Twister scenarios for the sensor_node application (integration tests on
+# native_sim). Each scenario builds the app, runs it, and checks the console
+# output against an ordered list of regular expressions. Twister stops the
+# run as soon as all patterns matched (or fails it after the timeout).
+#
+# Times are deterministic on native_sim, so exact values are checked where
+# they prove a requirement (e.g. watchdog timeout, number of bad samples).
+
+sample:
+  name: Edge Sensor Node
+  description: Simulated T/RH sensor node with filtering, supervision and uplink
+
+common:
+  tags: edge app
+  platform_allow:
+    - native_sim
+  integration_platforms:
+    - native_sim
+  harness: console
+  timeout: 30
+
+tests:
+  # Normal operation: start-up order, 10 Hz sampling, filtered output.
+  app.sensor_node.default:
+    harness_config:
+      type: multi_line
+      ordered: true
+      regex:
+        - "uplink on uart_1"
+        - "supervising 'sensor' thread, timeout 500 ms"
+        - "supervising 'proc' thread, timeout 1000 ms"
+        - "\\[00:00:00.900,000\\] .*seq=9 raw T=.* \\| avg T="
+        - "\\[00:00:01.900,000\\] .*seq=19 raw T=.* \\| avg T="
+
+  # Implausible readings are rejected before the filter, and the filter
+  # restarts after the gap (fault active from 1000 to 2000 ms).
+  app.sensor_node.fault_out_of_range:
+    extra_configs:
+      - CONFIG_SENSOR_NODE_SELFTEST_FAULT=2
+    harness_config:
+      type: multi_line
+      ordered: true
+      regex:
+        - "self-test: sensor fault 2 from 1000 to 2000 ms"
+        - "sensor value out of range \\(-34\\)"
+        - "sensor recovered after 10 bad samples"
+        - "data gap of 1100 ms: filter restarted"
+
+  # Bus/I-O errors are counted and survived.
+  app.sensor_node.fault_io_error:
+    extra_configs:
+      - CONFIG_SENSOR_NODE_SELFTEST_FAULT=3
+    harness_config:
+      type: multi_line
+      ordered: true
+      regex:
+        - "self-test: sensor fault 3 from 1000 to 2000 ms"
+        - "sensor read failed \\(-5\\)"
+        - "sensor recovered after 10 bad samples"
+        - "data gap of 1100 ms: filter restarted"
+
+  # Supervision detects a hung thread within its timeout (log-only mode).
+  app.sensor_node.watchdog_detect:
+    extra_configs:
+      - CONFIG_SENSOR_NODE_SELFTEST_STALL_MS=2000
+      - CONFIG_SENSOR_NODE_WDT_REBOOT=n
+    harness_config:
+      type: multi_line
+      ordered: true
+      regex:
+        - "self-test: injecting stall into 'proc' thread"
+        - "\\[00:00:02.000,000\\] .*fault injection: 'proc' thread stalls now"
+        - "\\[00:00:03.000,000\\] .*watchdog: 'proc' thread missed its deadline"
+
+  # Production setting: a hung thread resets the node, which boots again.
+  # (native_sim prints "Restarting process" on stderr, which the console
+  # harness does not read; a second boot banner after "rebooting" proves it.)
+  app.sensor_node.watchdog_reboot:
+    extra_configs:
+      - CONFIG_SENSOR_NODE_SELFTEST_STALL_MS=2000
+    harness_config:
+      type: multi_line
+      ordered: true
+      regex:
+        - "watchdog: 'proc' thread missed its deadline"
+        - "watchdog: rebooting"
+        - "Booting Zephyr OS"
+        - "supervising 'proc' thread, timeout 1000 ms"

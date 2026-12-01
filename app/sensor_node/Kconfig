@@ -60,6 +60,14 @@ config SENSOR_NODE_WDT_REBOOT
 	  disabled, the expiry is only logged (useful to observe the
 	  supervision in simulation and tests).
 
+config SENSOR_NODE_SELFTEST_FAULT
+	int "Self-test: sensor fault injected from 1000 to 2000 ms (0 = off)"
+	default 0
+	range 0 3
+	help
+	  Test hook for the sample path. Values match enum fake_th_fault:
+	  1 = stuck, 2 = out of range, 3 = I/O error.
+
 config SENSOR_NODE_SELFTEST_STALL_MS
 	int "Self-test: stall the processing thread after N ms (0 = off)"
 	default 0
