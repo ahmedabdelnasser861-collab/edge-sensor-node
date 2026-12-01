@@ -38,6 +38,11 @@ RUN git clone --depth 1 --branch ${ZEPHYR_VERSION} \
 # Zephyr's CMake searches for an SDK and fails.
 ENV ZEPHYR_TOOLCHAIN_VARIANT=host
 
+# Sanitizer builds (CONFIG_UBSAN/CONFIG_ASAN on native_sim): abort on the
+# first finding so Twister reports a failure instead of a printed warning.
+ENV UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+ENV ASAN_OPTIONS=halt_on_error=1:detect_leaks=0
+
 # Writable HOME for ccache / west when running as an arbitrary UID.
 ENV HOME=/tmp/home
 RUN mkdir -p /tmp/home && chmod 1777 /tmp/home

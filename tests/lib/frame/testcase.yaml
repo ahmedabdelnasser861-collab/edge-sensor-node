@@ -1,0 +1,16 @@
+common:
+  tags: edge lib
+  platform_allow:
+    - native_sim
+  integration_platforms:
+    - native_sim
+tests:
+  edge.lib.frame: {}
+  # Same tests built with Undefined Behavior + Address Sanitizer. The dev
+  # image sets UBSAN_OPTIONS/ASAN_OPTIONS=halt_on_error=1, so any finding
+  # aborts the test binary and Twister reports a failure.
+  edge.lib.frame.sanitizers:
+    extra_configs:
+      - CONFIG_UBSAN=y
+      - CONFIG_UBSAN_LIBRARY=y
+      - CONFIG_ASAN=y
