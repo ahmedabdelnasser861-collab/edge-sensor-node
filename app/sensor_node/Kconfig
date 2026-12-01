@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: Apache-2.0
+# Application-specific options. Override in prj.conf or on the command line:
+#   west build ... -- -DCONFIG_SENSOR_NODE_FILTER_WINDOW=16
+
+mainmenu "Edge Sensor Node application"
+
+menu "Sensor node"
+
+config SENSOR_NODE_SAMPLE_PERIOD_MS
+	int "Sensor sampling period (ms)"
+	default 100
+	range 10 10000
+
+config SENSOR_NODE_QUEUE_LEN
+	int "Sample queue length (messages)"
+	default 16
+	range 2 256
+	help
+	  Depth of the k_msgq between the sensor and processing threads.
+	  When full, the oldest sample is dropped so the sensor thread never
+	  blocks.
+
+config SENSOR_NODE_FILTER_WINDOW
+	int "Moving-average window (samples)"
+	default 8
+	range 1 64
+
+config SENSOR_NODE_LOG_EVERY
+	int "Log processed values every N samples (0 = never)"
+	default 10
+
+config SENSOR_NODE_SENSOR_WDT_MS
+	int "Sensor thread watchdog timeout (ms)"
+	default 500
+
+config SENSOR_NODE_PROC_WDT_MS
+	int "Processing thread watchdog timeout (ms)"
+	default 1000
+
+config SENSOR_NODE_WDT_REBOOT
+	bool "Reboot when a thread misses its watchdog deadline"
+	default y
+	help
+	  Production behaviour: a stalled thread resets the system. If
+	  disabled, the expiry is only logged (useful to observe the
+	  supervision in simulation and tests).
+
+config SENSOR_NODE_SELFTEST_STALL_MS
+	int "Self-test: stall the processing thread after N ms (0 = off)"
+	default 0
+	help
+	  Test hook for the supervision: main() injects a stall into the
+	  processing thread after this delay, so the watchdog must fire.
+
+endmenu
+
+source "Kconfig.zephyr"
