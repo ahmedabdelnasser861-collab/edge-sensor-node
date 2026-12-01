@@ -1,14 +1,4 @@
-//! Turn an arbitrary byte stream (as delivered by a serial port: any chunk
-//! size, possible garbage, lost or corrupted bytes) into frames.
-//!
-//! Resynchronisation rule (docs/frame-format.md, "Receiver rules"):
-//! search for `A5 5A`; accept a candidate only if the header, CRC and flags
-//! are valid; on any failure drop exactly ONE byte and search again. Dropping
-//! a whole frame length instead would lose a real frame that starts inside a
-//! false candidate.
-//!
-//! Invariant (checked by the tests):
-//! `bytes_in == skipped_bytes + 18 * frames + pending()`.
+//! Finds frames in a serial byte stream and resyncs after errors.
 
 use crate::frame::{self, FRAME_LEN, FrameError, HEADER_LEN, Measurement, SOF};
 
@@ -36,15 +26,13 @@ impl StreamDecoder {
         Self::default()
     }
 
-    /// Append received bytes. Call [`next_item`](Self::next_item) until it
-    /// returns `None` to drain the decoded frames.
+    /// Append received bytes.
     pub fn push(&mut self, data: &[u8]) {
         self.stats.bytes_in += data.len() as u64;
         self.buf.extend_from_slice(data);
     }
 
-    /// Next decoded frame or rejected candidate, or `None` if more bytes are
-    /// needed.
+    /// Next frame or rejected candidate, or `None` if more bytes are needed.
     pub fn next_item(&mut self) -> Option<Result<Measurement, FrameError>> {
         // 1. Align the buffer on a start-of-frame.
         match find_sof(&self.buf) {
@@ -88,8 +76,7 @@ impl StreamDecoder {
         std::iter::from_fn(|| self.next_item()).collect()
     }
 
-    /// Discard a partially received frame, e.g. after the link was
-    /// reopened: its rest will never arrive. Counted as skipped bytes.
+    /// Discard a partly received frame (e.g. after reconnecting).
     pub fn clear(&mut self) {
         self.skip(self.buf.len());
     }

@@ -1,13 +1,4 @@
-//! Health of the link to one sensor node: sequence gaps, duplicates, node
-//! restarts and silence (stale link).
-//!
-//! `seq` in a frame is the sequence number of the *sample* the values belong
-//! to, and the node sends one frame every N valid samples (default 10). So
-//! the normal step between frames is `seq_step`, not 1. A larger step means
-//! frames were lost on the link or samples were dropped on the node.
-//!
-//! Time is passed in by the caller (`now: Instant`) instead of being read
-//! inside, so the stale detection is deterministic and unit-testable.
+//! Link health: sequence gaps, node restarts and silence.
 
 use std::time::{Duration, Instant};
 
@@ -101,9 +92,7 @@ impl LinkMonitor {
         match self.last {
             None => events.push(LinkEvent::FirstFrame { seq: m.seq }),
             Some((last_seq, last_t)) => {
-                // Wrapping arithmetic: both counters wrap (seq at 2^16, t_ms
-                // after ~49.7 days). A "negative" time difference means the
-                // node's uptime restarted.
+                // Wrapping math: seq and t_ms wrap; a "negative" dt means the node restarted.
                 let dt = m.t_ms.wrapping_sub(last_t);
                 if m.seq == last_seq && dt == 0 {
                     events.push(LinkEvent::Duplicate { seq: m.seq });
@@ -231,7 +220,7 @@ mod tests {
         let t0 = Instant::now();
         let mut mon = LinkMonitor::new(MonitorConfig::default(), t0);
         mon.on_frame(&m(9, u32::MAX - 500), t0);
-        // +1000 ms wraps the u32 millisecond counter
+        // +1000 ms wraps the u32 millisecond counter.
         assert!(mon.on_frame(&m(19, 499), t0 + ms(1000)).is_empty());
     }
 

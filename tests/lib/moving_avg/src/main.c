@@ -1,5 +1,5 @@
 /*
- * Unit tests for the integer moving-average filter (lib/moving_avg.c).
+ * Unit tests for lib/moving_avg.c.
  *
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -138,9 +138,7 @@ ZTEST(moving_avg, test_window_of_one_passes_samples_through)
 
 ZTEST(moving_avg, test_long_run_matches_reference)
 {
-	/* Compare against a straightforward recomputation over many wraps of
-	 * the ring buffer, to catch drift in the running sum.
-	 */
+	/* Compare with a simple recomputation over many buffer wraps. */
 	int32_t history[WINDOW] = { 0 };
 	uint32_t x = 12345;
 

@@ -1,6 +1,4 @@
-//! Tests for the service parts: JSON outputs of the pipeline, the TCP
-//! broadcaster (real sockets on localhost) and the serial input (a real
-//! pseudo-terminal, like the one the Zephyr node creates on native_sim).
+//! Tests for the JSON outputs, the TCP output and the serial input.
 
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpStream;
@@ -180,7 +178,7 @@ fn broadcaster_drops_disconnected_clients() {
     let c = TcpStream::connect(b.local_addr()).unwrap();
     wait_for_clients(&b, 1);
     drop(c);
-    // The first write after the peer closed may still succeed (kernel
+    // The first write after close may still succeed, so retry.
     // buffer); a later one fails and the client is removed.
     let deadline = Instant::now() + Duration::from_secs(5);
     while b.client_count() > 0 {

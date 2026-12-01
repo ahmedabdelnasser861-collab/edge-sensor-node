@@ -1,15 +1,5 @@
 /*
- * Simulated temperature / relative humidity sensor ("edge,fake-th").
- *
- * There is no hardware here: each sample_fetch() computes
- *     value = base + amplitude * sin(2*pi * uptime / period) + noise
- * using integer math only, so the same code would run on an MCU without
- * an FPU. Noise comes from a seeded xorshift32 generator, which makes the
- * output reproducible for tests.
- *
- * Concurrency: sample_fetch() and channel_get() are expected to be called
- * from one thread (the sensor thread). The fault mode is an atomic so a
- * shell command in another thread can change it safely.
+ * Fake temperature/humidity sensor: sine wave plus noise, with fault injection.
  *
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -37,9 +27,7 @@ LOG_MODULE_REGISTER(fake_th, CONFIG_SENSOR_LOG_LEVEL);
 /* sin_permille() returns values scaled by 1000. */
 #define PERMILLE 1000
 
-/* Shift triple (13, 17, 5) of Marsaglia's 32-bit xorshift generator
- * ("Xorshift RNGs", J. Stat. Software, 2003): full period 2^32 - 1.
- */
+/* Marsaglia's xorshift32 shift constants (13, 17, 5) */
 #define XORSHIFT_A 13
 #define XORSHIFT_B 17
 #define XORSHIFT_C 5
@@ -64,12 +52,7 @@ struct fake_th_data {
 	atomic_t fault;
 };
 
-/*
- * sin() in permille (-1000..1000) for an angle in decidegrees (0..3599),
- * using Bhaskara I's approximation on each half wave:
- *     sin(x) ~= 16 x (pi - x) / (5 pi^2 - 4 x (pi - x)),   0 <= x <= pi
- * Max error is about 0.2 %, which is plenty for simulated room climate.
- */
+/* sin() in permille for an angle in decidegrees (Bhaskara I approximation). */
 static int32_t sin_permille(uint32_t decideg)
 {
 	const int64_t pi = DECIDEG_HALF_TURN; /* 180.0 degrees */
@@ -203,11 +186,7 @@ static int fake_th_init(const struct device *dev)
 	return 0;
 }
 
-/*
- * One config/data pair and one device object per enabled devicetree node
- * with compatible "edge,fake-th". Property names map to C tokens:
- * "base-temp-mc" -> base_temp_mc.
- */
+/* One device per enabled "edge,fake-th" devicetree node. */
 #define FAKE_TH_DEFINE(inst)                                                                   \
 	BUILD_ASSERT(DT_INST_PROP(inst, period_ms) > 0, "fake-th: period-ms must be > 0");    \
                                                                                                \

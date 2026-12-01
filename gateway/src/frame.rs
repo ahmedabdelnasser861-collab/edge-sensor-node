@@ -1,21 +1,4 @@
-//! Measurement frame v1: encode, decode and CRC (see `docs/frame-format.md`).
-//!
-//! ```text
-//! off size field
-//!  0   2   SOF      0xA5 0x5A
-//!  2   1   version  1
-//!  3   1   type     1 = measurement
-//!  4   1   len      11 (payload length)
-//!  5   2   seq      u16 LE
-//!  7   4   t_ms     u32 LE
-//! 11   2   temp     i16 LE, 0.01 °C
-//! 13   2   rh       u16 LE, 0.01 %RH
-//! 15   1   flags    u8
-//! 16   2   crc      u16 LE, CRC-16/CCITT-FALSE over bytes 2..=15
-//! ```
-//!
-//! The checks run in the same order as the C decoder (`lib/frame.c`), so both
-//! implementations reject the same input for the same reason.
+//! Measurement frame: CRC, encode and decode (docs/frame-format.md).
 
 use std::fmt;
 
@@ -161,9 +144,6 @@ pub fn encode(m: &Measurement) -> [u8; FRAME_LEN] {
 }
 
 /// Check the header of a candidate starting at `buf[0]`.
-///
-/// Needs at least [`HEADER_LEN`] bytes. Lets the stream decoder reject a
-/// false start-of-frame early, without waiting for a full frame.
 pub fn check_header(buf: &[u8]) -> Result<(), FrameError> {
     if buf.len() < HEADER_LEN {
         return Err(FrameError::Short);
@@ -183,8 +163,7 @@ pub fn check_header(buf: &[u8]) -> Result<(), FrameError> {
     Ok(())
 }
 
-/// Validate and decode one frame starting at `buf[0]`. Extra bytes after the
-/// frame are ignored.
+/// Validate and decode one frame starting at `buf[0]`.
 pub fn decode(buf: &[u8]) -> Result<Measurement, FrameError> {
     check_header(buf)?;
     if buf.len() < FRAME_LEN {

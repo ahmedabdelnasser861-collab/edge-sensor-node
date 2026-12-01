@@ -1,5 +1,5 @@
 /*
- * Integer moving-average filter, see <edge/moving_avg.h>.
+ * Integer moving-average filter.
  *
  * SPDX-License-Identifier: Apache-2.0
  */

@@ -1,5 +1,4 @@
-//! edge-gateway: receive frames from a sensor node on a serial link,
-//! validate them, and publish JSON lines on TCP.
+//! edge-gateway: serial frames in, JSON lines over TCP out.
 
 use std::path::PathBuf;
 use std::process::ExitCode;

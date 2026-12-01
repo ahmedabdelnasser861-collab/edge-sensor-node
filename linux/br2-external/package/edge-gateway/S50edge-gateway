@@ -1,14 +1,5 @@
 #!/bin/sh
-#
-# Start the Edge Sensor Node gateway (BusyBox init, SysV-style script).
-#
-# edge-gateway runs in the foreground, so start-stop-daemon puts it in the
-# background (-b) and writes its PID file (-m). It is started through
-# "sh -c 'exec ...'" only to redirect its log output: exec replaces the
-# shell, so the PID in the PID file is the gateway's own.
-#
-# Not supervised: if the gateway crashes it stays down until restarted
-# (see docs; inittab "respawn" or runit/systemd would restart it).
+# Start/stop edge-gateway (BusyBox init).
 
 DAEMON="edge-gateway"
 PIDFILE="/var/run/$DAEMON.pid"

@@ -1,9 +1,5 @@
 /*
- * Unit tests for the sensor node -> gateway frame (lib/frame.c).
- *
- * The golden vector below is a frame captured from the running node on
- * native_sim and decoded independently by scripts/frame_dump.py. The Rust
- * gateway tests use the same bytes, so all implementations agree.
+ * Unit tests for lib/frame.c.
  *
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -161,9 +157,7 @@ ZTEST(frame, test_decode_rejects_every_truncation)
 {
 	struct frame_measurement m;
 
-	/* Every prefix shorter than a full frame must be reported as short,
-	 * never decoded and never read beyond len.
-	 */
+	/* Every prefix shorter than a full frame must be rejected as short. */
 	for (size_t len = 0; len < FRAME_MEAS_LEN; len++) {
 		zassert_equal(frame_decode_measurement(golden, len, &m), FRAME_ERR_SHORT,
 			      "len %u", (unsigned int)len);
@@ -199,9 +193,7 @@ ZTEST(frame, test_decode_rejects_bad_crc)
 
 ZTEST(frame, test_every_single_bit_error_is_detected)
 {
-	/* Flip each of the 144 bits once. A CRC-16 detects all single-bit
-	 * errors; header checks catch the flips in the SOF bytes.
-	 */
+	/* Flip each of the 144 bits once. */
 	for (size_t byte = 0; byte < FRAME_MEAS_LEN; byte++) {
 		for (int bit = 0; bit < 8; bit++) {
 			zassert_not_equal(decode_modified(byte, golden[byte] ^ (uint8_t)BIT(bit)),

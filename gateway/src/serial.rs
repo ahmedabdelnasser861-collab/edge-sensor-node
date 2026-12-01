@@ -1,14 +1,4 @@
-//! Reading from the node link: a serial port / pseudo-terminal, or a
-//! virtio-serial port inside the QEMU guest.
-//!
-//! - Terminals are switched to raw mode (`cfmakeraw`): no line editing, no
-//!   echo, no CR/LF translation, so binary frames arrive unchanged. A
-//!   virtio-serial port is not a terminal; it is used as is.
-//! - Reads wait with `poll()` and a timeout instead of blocking forever, so
-//!   the caller can run its periodic work (stale detection) during silence.
-//! - When the other side goes away (e.g. the Zephyr node exits and its pty
-//!   master closes), Linux reports `EIO`/hang-up. That is returned as an
-//!   error so the caller can reopen the device.
+//! Serial input: raw mode on ttys, read with a timeout.
 
 use std::fs::{File, OpenOptions};
 use std::io::{self, Read};
@@ -37,7 +27,7 @@ impl SerialPort {
         if is_tty {
             let mut t = tcgetattr(&file)?;
             cfmakeraw(&mut t);
-            // Blocking read returns as soon as at least 1 byte is available;
+            // read() returns as soon as 1 byte is there; poll() does the timeout.
             // the timeout is handled by poll().
             t.control_chars[SpecialCharacterIndices::VMIN as usize] = 1;
             t.control_chars[SpecialCharacterIndices::VTIME as usize] = 0;
@@ -50,8 +40,7 @@ impl SerialPort {
         self.is_tty
     }
 
-    /// Wait up to `timeout_ms` for data. `Ok(0)` means timeout (no data);
-    /// `Err` means the link is gone and the port should be reopened.
+    /// Wait up to `timeout_ms` for data. Ok(0) = timeout, Err = link gone.
     pub fn read_timeout(&mut self, buf: &mut [u8], timeout_ms: u16) -> io::Result<usize> {
         let ready = {
             let mut fds = [PollFd::new(self.file.as_fd(), PollFlags::POLLIN)];

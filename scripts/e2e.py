@@ -1,25 +1,9 @@
 #!/usr/bin/env python3
-"""End-to-end test of the whole system, simulation only:
-
-  Zephyr node (native_sim, 32-bit) --pty--> QEMU virtio-serial
-      --> edge-gateway on emulated aarch64 Linux --TCP :5000 (hostfwd)--> this script
-
-Run inside the edge-linux container (scripts/linux-dev.sh), after building
-the node (build/sensor_node) and the Buildroot image (/br/output/edge):
+"""End-to-end test: Zephyr node -> QEMU virtio-serial -> gateway -> TCP.
 
     scripts/linux-dev.sh python3 -I scripts/e2e.py
 
-Scenario and checks (exit code 0 only if all pass):
-  E2E-1  the gateway in the guest says hello on the forwarded TCP port
-  E2E-2  measurements arrive; seq steps by 10, t_ms increases, values plausible
-  E2E-3  a sensor I/O error injected on the node reaches the client as the
-         "sensor_error" flag on the next measurement
-  E2E-4  no frame is rejected and no seq_gap is reported on the way
-  E2E-5  when the node is stopped, the gateway reports "stale" within
-         stale timeout (3 s) + 2 s
-
-All received JSON lines and the node/QEMU logs go to build/e2e/.
-Standard library only.
+Checks E2E-1..5 (hello, measurements, fault flag, no rejects, stale).
 """
 
 import json

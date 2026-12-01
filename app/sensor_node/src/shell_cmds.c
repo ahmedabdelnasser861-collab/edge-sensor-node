@@ -1,13 +1,5 @@
 /*
- * Shell commands for inspecting and testing the node:
- *
- *   node status                      latest values, filter state, counters
- *   node frame                       hex dump of the last frame sent
- *   node fault <none|stuck|oor|ioerr>  inject a sensor fault
- *   node stall <sensor|proc>         hang a thread (watchdog must fire)
- *
- * Shell commands run in the shell thread, so they only use thread-safe
- * interfaces: app_status_get() (mutex), atomics, and the sensor API.
+ * Shell commands: node status | frame | fault | stall.
  *
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -108,10 +100,6 @@ static int cmd_stall(const struct shell *sh, size_t argc, char **argv)
 	return -EINVAL;
 }
 
-/* The SHELL_CMD* macros expand to a conditional whose branches clang-tidy
- * sees as identical (inside Zephyr's macro, not in our code).
- */
-/* NOLINTBEGIN(bugprone-branch-clone) */
 SHELL_STATIC_SUBCMD_SET_CREATE(node_cmds,
 	SHELL_CMD(status, NULL, "Show latest values and counters", cmd_status),
 	SHELL_CMD(frame, NULL, "Hex dump of the last frame sent", cmd_frame),
@@ -121,4 +109,3 @@ SHELL_STATIC_SUBCMD_SET_CREATE(node_cmds,
 	SHELL_SUBCMD_SET_END);
 
 SHELL_CMD_REGISTER(node, &node_cmds, "Edge sensor node commands", NULL);
-/* NOLINTEND(bugprone-branch-clone) */

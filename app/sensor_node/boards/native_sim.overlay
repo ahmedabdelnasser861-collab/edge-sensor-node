@@ -1,11 +1,4 @@
-/*
- * Devicetree overlay for native_sim, applied automatically because the
- * file name matches the board. It adds the simulated sensor to the board's
- * hardware description; on a real board this file would instead describe
- * e.g. an SHT4x on an I2C bus, and the application code would not change.
- *
- * SPDX-License-Identifier: Apache-2.0
- */
+/* native_sim: fake sensor node, aliases and the uplink UART. */
 
 / {
 	aliases {
@@ -28,9 +21,7 @@
 	};
 };
 
-/* Second UART for the binary uplink to the gateway. native_sim connects it
- * to its own pseudo-terminal (/dev/pts/N, printed at start-up).
- */
+/* Uplink UART to the gateway (own pty on native_sim) */
 &uart1 {
 	status = "okay";
 };

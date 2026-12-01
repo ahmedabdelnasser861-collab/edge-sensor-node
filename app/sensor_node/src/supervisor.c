@@ -1,14 +1,5 @@
 /*
- * Thread supervision with Zephyr's task watchdog (subsys/task_wdt).
- *
- * Each supervised thread owns one task_wdt channel with its own timeout and
- * must call supervisor_feed() at least that often. task_wdt multiplexes all
- * channels onto one kernel timer (and, on real hardware, can feed one
- * hardware watchdog as a fallback in case the kernel itself hangs).
- *
- * The expiry callback runs in the system timer ISR: it must not block, so
- * it only uses atomics and the logger, then reboots (production) or just
- * records the expiry (simulation/test mode).
+ * Thread supervision with Zephyr's task watchdog.
  *
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -45,9 +36,7 @@ static void wdt_expired(int channel_id, void *user_data)
 
 	ARG_UNUSED(channel_id);
 
-	/* An expired channel is reported again on every other feed, so log
-	 * only the first expiry per thread.
-	 */
+	/* Log only the first expiry per thread. */
 	if (!atomic_test_and_set_bit(&expired_mask, id)) {
 		LOG_ERR("watchdog: '%s' thread missed its deadline", thread_names[id]);
 	}

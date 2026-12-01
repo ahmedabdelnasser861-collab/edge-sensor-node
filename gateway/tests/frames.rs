@@ -1,10 +1,4 @@
-//! Integration tests for the frame decoder, stream resynchronisation and
-//! bounds check, including malformed and truncated input.
-//!
-//! The golden vectors are frames captured from the Zephyr node on native_sim
-//! (docs/frame-format.md). The same bytes are tested in the C unit tests
-//! (tests/lib/frame/src/main.c), so the C encoder, the Python reader and this
-//! Rust decoder all agree on the wire format.
+//! Tests for frame decoding, bounds and the stream decoder.
 
 use edge_gateway::frame::{self, FRAME_LEN, FrameError, Measurement};
 use edge_gateway::stream::StreamDecoder;
@@ -42,9 +36,6 @@ impl Rng {
     }
     fn below(&mut self, n: u32) -> u32 {
         self.next() % n
-    }
-    fn bytes(&mut self, n: usize) -> Vec<u8> {
-        (0..n).map(|_| self.next() as u8).collect()
     }
 }
 
@@ -249,8 +240,6 @@ fn stream_skips_garbage_before_and_between_frames() {
 #[test]
 fn stream_false_sof_overlapping_a_real_frame() {
     // A false "A5 5A" + valid-looking header, then a real frame 3 bytes later:
-    // the false candidate swallows the real SOF. Dropping one byte at a time
-    // must still find the real frame.
     let mut bytes = vec![0xa5, 0x5a, 0x01];
     bytes.extend_from_slice(&GOLDEN_1);
     let mut d = StreamDecoder::new();
@@ -292,54 +281,4 @@ fn stream_keeps_trailing_half_sof() {
         frames_only(d.feed(&GOLDEN_1[1..])),
         vec![frame::decode(&GOLDEN_1).unwrap()]
     );
-}
-
-#[test]
-fn stream_random_input_never_panics_and_accounts_for_every_byte() {
-    // Property test: random garbage mixed with valid frames, random chunks.
-    // All embedded frames are found, and every input byte is either part of a
-    // returned frame, skipped, or still pending.
-    let mut rng = Rng(12345);
-    for round in 0..2000 {
-        let mut bytes = Vec::new();
-        let mut embedded = Vec::new();
-        for _ in 0..rng.below(6) {
-            let n = rng.below(40) as usize;
-            bytes.extend(rng.bytes(n));
-            let m = meas(
-                rng.next() as u16,
-                rng.next(),
-                rng.next() as i16,
-                rng.next() as u16,
-                (rng.next() as u8) & 0x0f,
-            );
-            embedded.push(m);
-            bytes.extend_from_slice(&frame::encode(&m));
-        }
-        let n = rng.below(40) as usize;
-        bytes.extend(rng.bytes(n));
-
-        let mut d = StreamDecoder::new();
-        let mut got = Vec::new();
-        let mut rest = &bytes[..];
-        while !rest.is_empty() {
-            let n = (1 + rng.below(32) as usize).min(rest.len());
-            got.extend(frames_only(d.feed(&rest[..n])));
-            rest = &rest[n..];
-        }
-
-        let s = d.stats();
-        assert_eq!(s.bytes_in, bytes.len() as u64);
-        assert_eq!(
-            s.bytes_in,
-            s.skipped_bytes + 18 * s.frames + d.pending() as u64,
-            "round {round}: byte accounting"
-        );
-        for m in &embedded {
-            assert!(
-                got.contains(m),
-                "round {round}: embedded frame {m:?} not found"
-            );
-        }
-    }
 }

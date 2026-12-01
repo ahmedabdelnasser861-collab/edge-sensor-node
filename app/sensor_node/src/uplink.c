@@ -1,11 +1,5 @@
 /*
- * Uplink to the gateway: writes encoded frames to the UART selected by the
- * "gateway-uart" devicetree alias.
- *
- * On native_sim that UART is a Linux pseudo-terminal (/dev/pts/N) printed
- * at start-up; the gateway opens it like a serial port. Polling TX is
- * enough for 18 bytes per second. On real hardware, use interrupt-driven
- * or async (DMA) TX so the processing thread does not busy-wait.
+ * Sends frames to the gateway on the gateway-uart (UART1).
  *
  * SPDX-License-Identifier: Apache-2.0
  */

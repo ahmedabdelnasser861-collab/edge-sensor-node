@@ -1,10 +1,4 @@
-# Twister scenarios for the sensor_node application (integration tests on
-# native_sim). Each scenario builds the app, runs it, and checks the console
-# output against an ordered list of regular expressions. Twister stops the
-# run as soon as all patterns matched (or fails it after the timeout).
-#
-# Times are deterministic on native_sim, so exact values are checked where
-# they prove a requirement (e.g. watchdog timeout, number of bad samples).
+# Twister tests: run the app on native_sim and check its log output.
 
 sample:
   name: Edge Sensor Node
@@ -32,8 +26,7 @@ tests:
         - "\\[00:00:00.900,000\\] .*seq=9 raw T=.* \\| avg T="
         - "\\[00:00:01.900,000\\] .*seq=19 raw T=.* \\| avg T="
 
-  # Implausible readings are rejected before the filter, and the filter
-  # restarts after the gap (fault active from 1000 to 2000 ms).
+  # Out-of-range readings are rejected and the filter restarts.
   app.sensor_node.fault_out_of_range:
     extra_configs:
       - CONFIG_SENSOR_NODE_SELFTEST_FAULT=2
@@ -73,8 +66,6 @@ tests:
         - "\\[00:00:03.000,000\\] .*watchdog: 'proc' thread missed its deadline"
 
   # Production setting: a hung thread resets the node, which boots again.
-  # (native_sim prints "Restarting process" on stderr, which the console
-  # harness does not read; a second boot banner after "rebooting" proves it.)
   app.sensor_node.watchdog_reboot:
     extra_configs:
       - CONFIG_SENSOR_NODE_SELFTEST_STALL_MS=2000

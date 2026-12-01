@@ -1,12 +1,7 @@
 #!/usr/bin/env python3
-"""Boot a QEMU guest, log in on its console, run commands, power off.
+"""Boot a QEMU guest, log in as root, run commands, power off.
 
-    scripts/qemu_smoke.py [--timeout S] -- <qemu command...>
-
-Waits for the login prompt, logs in as root (Buildroot default: no
-password), runs each command given with --run, prints the console output and
-powers the guest off. Exit code 0 only if the guest booted, every command
-ran and QEMU exited cleanly. Standard library only.
+    scripts/qemu_smoke.py --run "uname -a" -- <qemu command...>
 """
 
 import argparse

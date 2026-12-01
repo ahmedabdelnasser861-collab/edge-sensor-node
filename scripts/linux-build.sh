@@ -1,11 +1,7 @@
 #!/usr/bin/env bash
-# Build the Buildroot image for QEMU aarch64 (edge-linux image, /br mounted):
-#
+# Build the Buildroot image into /br/output/edge.
 #   scripts/linux-dev.sh scripts/linux-build.sh
-#
-# Fetches the pinned Buildroot release into /br/buildroot if missing, applies
-# our defconfig from the external tree and builds into /br/output/edge.
-# Downloads are cached in /br/dl. Incremental: only changed packages rebuild.
+
 set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BR_VERSION="2026.02.3"

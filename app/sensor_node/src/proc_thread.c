@@ -1,14 +1,5 @@
 /*
- * Processing thread: consumes raw samples from sample_q, filters them with
- * a moving average, publishes the result in a shared status struct and
- * sends every CONFIG_SENSOR_NODE_FRAME_EVERY-th result to the gateway as a
- * binary frame (docs/frame-format.md).
- *
- * The status struct has several fields that must be read as one
- * consistent snapshot (raw sample + averages + counters), so it is
- * protected by a k_mutex. Zephyr mutexes support priority inheritance:
- * if a higher-priority reader blocks on the lock, this thread is boosted
- * until it releases it, which bounds priority inversion.
+ * Processing thread: moving average, status and frames to the gateway.
  *
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -26,9 +17,7 @@ LOG_MODULE_REGISTER(proc_thread, LOG_LEVEL_INF);
 
 #define PROC_STACK_SIZE 2048
 #define PROC_PRIORITY   7
-/* Wait at most this long for data, so we can feed the watchdog even if
- * the sensor thread is silent. Must be well below the watchdog timeout.
- */
+/* Max wait for data, so the watchdog is fed even without samples. */
 #define PROC_WAIT_MS    (CONFIG_SENSOR_NODE_PROC_WDT_MS / 4)
 
 K_THREAD_STACK_DEFINE(proc_stack, PROC_STACK_SIZE);
@@ -119,10 +108,7 @@ static void proc_thread(void *p1, void *p2, void *p3)
 			continue; /* timeout: no data, but we are alive */
 		}
 
-		/* After a gap (sensor failure, stall) the old samples describe a
-		 * different moment: restart the average instead of mixing them in.
-		 * Unsigned subtraction is correct across uptime wrap-around.
-		 */
+		/* Restart the average after a gap in the data. */
 		const uint32_t gap_ms = s.ts_ms - last_ts;
 
 		if (have_last && gap_ms > CONFIG_SENSOR_NODE_FILTER_RESET_GAP_MS) {

@@ -1,15 +1,4 @@
-//! The gateway's processing core: bytes in, JSON-serialisable outputs out.
-//!
-//! ```text
-//! bytes ─► StreamDecoder ─► frame errors: counted (reported in "stats")
-//!                       └─► valid frame ─► LinkMonitor (seq, restart, stale) ─► "event"
-//!                                      └─► bounds check ─► ok:     "measurement"
-//!                                                      └─► failed: "rejected"
-//! ```
-//!
-//! No I/O and no clock reads: the caller passes `now` (monotonic, for the
-//! link monitor and stats timing) and `wall` (Unix time for timestamps), so
-//! the whole service logic is unit-testable.
+//! Turns received bytes into JSON outputs.
 
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -110,8 +99,7 @@ impl Pipeline {
         out
     }
 
-    /// Call periodically (also when no bytes arrive): stale detection and
-    /// periodic stats.
+    /// Call periodically: stale detection and periodic stats.
     pub fn on_tick(&mut self, now: Instant) -> Vec<Output> {
         let mut out = Vec::new();
         if let Some(ev) = self.monitor.poll(now) {
@@ -142,7 +130,7 @@ impl Pipeline {
     }
 
     fn on_frame(&mut self, m: &Measurement, now: Instant, wall: SystemTime, out: &mut Vec<Output>) {
-        // A frame with a valid CRC proves the link and the node are alive,
+        // Every CRC-valid frame counts for link health, even if the values are bad.
         // even if its values are implausible, so the monitor sees every frame.
         out.extend(self.monitor.on_frame(m, now).into_iter().map(Output::Event));
 

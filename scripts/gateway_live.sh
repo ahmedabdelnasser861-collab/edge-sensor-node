@@ -1,20 +1,8 @@
 #!/usr/bin/env bash
-# Live test: Zephyr node (native_sim) -> pty -> edge-gateway -> TCP JSON lines.
-#
-# Runs node and gateway in ONE container (a pty is only visible inside its
-# own container). Uses the edge-dev image, which can run the 32-bit
-# native_sim binary; the gateway is the x86_64 host build.
-#
+# Live test: Zephyr node -> pty -> edge-gateway -> TCP client.
 #   scripts/dev.sh scripts/gateway_live.sh
-#
-# Prerequisites (built beforehand):
-#   build/sensor_node/zephyr/zephyr.exe     (west build -b native_sim app/sensor_node)
-#   gateway/target/release/edge-gateway     (scripts/linux-dev.sh: cargo build --release)
-#
-# The node is driven through its shell: sensor I/O error from 3 s to 8 s
-# (gateway must report stale + recovered), then a thread stall at 11 s
-# (watchdog reboot; gateway must reconnect and report node_restart).
-# Logs and the received JSON lines go to build/live/.
+# Needs build/sensor_node and gateway/target/release/edge-gateway.
+
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 

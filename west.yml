@@ -1,15 +1,5 @@
-# West manifest for the Edge Sensor Node workspace.
-#
-# This repository is the "manifest repository" (west T2 topology):
-#   <topdir>/
-#   ├── .west/              created by `west init -l edge-sensor-node`
-#   ├── edge-sensor-node/   this repo
-#   └── zephyr/             fetched by `west update`, pinned below
-#
-# We only target native_sim, which needs no vendor HALs, so we do NOT import
-# Zephyr's own west.yml (that would pull ~50 module repos). Because of that we
-# must point west at Zephyr's extension commands (west build, west twister...)
-# ourselves via `west-commands`.
+# West manifest: pins Zephyr v4.4.2 (only the zephyr repo).
+
 manifest:
   version: "1.2"
 

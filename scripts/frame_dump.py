@@ -1,12 +1,7 @@
 #!/usr/bin/env python3
-"""Read and decode sensor-node frames from a serial port / pseudo-terminal.
+"""Read and decode sensor node frames from a serial port or pty.
 
-This is an independent implementation of docs/frame-format.md (it does not
-reuse the C code), used to check the node's output before the Rust gateway
-exists.
-
-    scripts/frame_dump.py /dev/pts/3            # run forever
-    scripts/frame_dump.py /dev/pts/3 --count 5  # stop after 5 valid frames
+    scripts/frame_dump.py /dev/pts/3 [--count 5]
 """
 
 import argparse

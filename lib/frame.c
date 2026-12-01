@@ -1,10 +1,5 @@
 /*
- * Sensor node -> gateway frame encoder/decoder, see <edge/frame.h> and
- * docs/frame-format.md.
- *
- * Fields are written byte by byte in little-endian order instead of
- * memcpy'ing a packed struct: this is independent of the CPU's endianness,
- * alignment rules and compiler padding.
+ * Frame encoder/decoder and CRC-16.
  *
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -133,10 +128,7 @@ int frame_decode_measurement(const uint8_t *buf, size_t len, struct frame_measur
 	return FRAME_OK;
 }
 
-/* milli -> centi, rounded to nearest, halves away from zero.
- * Done in 64 bits: in 32 bits, INT32_MAX + 5 would be signed overflow,
- * which is undefined behaviour in C (found with -fsanitize=undefined).
- */
+/* milli -> centi, rounded to nearest, halves away from zero. */
 static int64_t milli_to_centi(int32_t milli)
 {
 	const int64_t m = milli;

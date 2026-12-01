@@ -1,9 +1,5 @@
 /*
- * Shared types and interfaces of the sensor_node application.
- *
- *   sensor thread --(k_msgq sample_q)--> processing thread --> app_status
- *        |                                     |              (k_mutex)
- *        +------------ task_wdt feed ----------+--> supervisor
+ * Shared types and functions of the sensor_node app.
  *
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -17,32 +13,32 @@
 
 #include <edge/frame.h>
 
-/** One raw reading, passed by value through the message queue. */
+/* One raw reading, passed by value through the message queue. */
 struct th_sample {
-	uint32_t ts_ms;  /**< uptime when sampled */
-	uint16_t seq;    /**< increments per successful sample, wraps */
-	int32_t temp_mc; /**< milli °C */
-	int32_t rh_mpct; /**< milli %RH */
+	uint32_t ts_ms;  /* uptime when sampled */
+	uint16_t seq;    /* increments per successful sample, wraps */
+	int32_t temp_mc; /* milli °C */
+	int32_t rh_mpct; /* milli %RH */
 };
 
-/** Counters owned by the sensor thread (lock-free atomics). */
+/* Counters owned by the sensor thread (lock-free atomics). */
 struct sensor_counters {
-	uint32_t fetch_errors; /**< sensor_sample_fetch()/channel_get() failures */
-	uint32_t range_errors; /**< readings rejected by the plausibility check */
-	uint32_t queue_drops;  /**< samples dropped because the queue was full */
-	uint32_t overruns;     /**< sensor periods missed (thread ran late) */
+	uint32_t fetch_errors; /* sensor_sample_fetch()/channel_get() failures */
+	uint32_t range_errors; /* readings rejected by the plausibility check */
+	uint32_t queue_drops;  /* samples dropped because the queue was full */
+	uint32_t overruns;     /* sensor periods missed (thread ran late) */
 };
 
-/** Consistent snapshot of the node state (see app_status_get()). */
+/* Consistent snapshot of the node state (see app_status_get()). */
 struct app_status {
 	struct th_sample last_raw;
 	int32_t temp_avg_mc;
 	int32_t rh_avg_mpct;
 	bool filter_full;
-	uint32_t processed;     /**< samples consumed by the processing thread */
-	uint32_t filter_resets; /**< filter restarts after a gap in the data */
+	uint32_t processed;     /* samples consumed by the processing thread */
+	uint32_t filter_resets; /* filter restarts after a gap in the data */
 	struct sensor_counters sensor;
-	uint32_t wdt_expired;   /**< bit mask of enum app_thread_id */
+	uint32_t wdt_expired;   /* bit mask of enum app_thread_id */
 	uint32_t frames_sent;
 	uint8_t last_frame[FRAME_MEAS_LEN];
 };
@@ -65,7 +61,7 @@ void sensor_thread_counters(struct sensor_counters *c);
 int uplink_init(void);
 void uplink_send(const uint8_t *buf, size_t len);
 
-/** Thread-safe copy of the current state. */
+/* Thread-safe copy of the current state. */
 void app_status_get(struct app_status *out);
 
 /* Supervision (task watchdog) */

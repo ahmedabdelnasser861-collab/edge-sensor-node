@@ -1,26 +1,16 @@
 #!/bin/sh
-# Boot the edge gateway image in QEMU (64-bit ARM "virt" machine).
-#
+# Boot the gateway image in QEMU (aarch64). Ctrl-A X quits.
 #   run-qemu.sh [IMAGES_DIR] [extra qemu args...]
-#
-# The console (ttyAMA0) is on stdin/stdout; press Ctrl-A X to quit QEMU.
-# The root filesystem is opened with snapshot=on, so changes made while
-# running are discarded and the built image stays pristine.
-# No KVM here (Docker Desktop on an Intel Mac), so QEMU emulates the CPU
-# in software (TCG): correct, but slower than real hardware.
+
 set -eu
 
 IMAGES="${1:-/br/output/edge/images}"
 [ $# -gt 0 ] && shift
 
-# Forward a host TCP port to the gateway's JSON port in the guest
-# (QEMU user-mode networking). Override with GATEWAY_HOST_PORT=...
+# Host port forwarded to the gateway's JSON port (5000) in the guest
 GATEWAY_HOST_PORT="${GATEWAY_HOST_PORT:-5000}"
 
-# Link to the Zephyr node: if NODE_PTY is set (the node's uplink pty,
-# e.g. /dev/pts/0), QEMU opens it as a host serial device and passes it
-# into the guest as virtio-serial port 1, named "edge.node0". The guest
-# sees it as /dev/vport0p1, the gateway's default --device.
+# If NODE_PTY is set, connect the node's pty as virtio port /dev/vport0p1
 NODE_LINK=""
 if [ -n "${NODE_PTY:-}" ]; then
     NODE_LINK="-device virtio-serial-device \

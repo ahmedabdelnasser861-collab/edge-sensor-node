@@ -1,12 +1,5 @@
 /*
- * Edge Sensor Node - application entry point.
- *
- * main() only wires the system together in a defined order:
- *   1. task watchdog, 2. uplink UART, 3. processing thread (consumer),
- *   4. sensor thread (producer). Starting the consumer first means no
- *   early samples pile up.
- * Then optional self-tests run, and main() returns; the threads keep
- * running.
+ * Starts the watchdog, the uplink and the two threads.
  *
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -21,16 +14,10 @@
 
 LOG_MODULE_REGISTER(sensor_node, LOG_LEVEL_INF);
 
-/* Raw samples from the sensor thread to the processing thread.
- * Messages are copied by value; 4-byte alignment for struct th_sample.
- */
+/* Raw samples from the sensor thread to the processing thread. */
 K_MSGQ_DEFINE(sample_q, sizeof(struct th_sample), CONFIG_SENSOR_NODE_QUEUE_LEN, 4);
 
-/*
- * Optional self-tests used by the Twister console tests (all off by
- * default). Times are absolute uptime, so the expected log is deterministic
- * on native_sim.
- */
+/* Optional self-tests used by the Twister console tests (all off by default). */
 static void run_selftests(void)
 {
 	if (CONFIG_SENSOR_NODE_SELFTEST_FAULT != FAKE_TH_FAULT_NONE) {

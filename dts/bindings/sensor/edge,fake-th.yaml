@@ -1,24 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 description: |
-  Simulated ambient temperature and relative humidity sensor.
-
-  There is no hardware behind this node. The driver computes
-      value(t) = base + amplitude * sin(2*pi*t / period) + noise
-  from the kernel uptime, with deterministic pseudo-random noise, so the
-  data looks like a slowly drifting room climate and is reproducible
-  for a given seed.
-
-  Units: temperature in milli-degrees Celsius (m°C), humidity in
-  milli-percent relative humidity (m%RH). Devicetree cells are 32-bit, so
-  negative values must be written in parentheses, e.g. <(-5000)>.
-
-  Example:
-    th_sensor: th-sensor {
-        compatible = "edge,fake-th";
-        base-temp-mc = <22000>;
-        temp-amplitude-mc = <3000>;
-    };
+  Fake temperature/humidity sensor (sine wave + noise) for native_sim.
+  Temperature in milli-degC, humidity in milli-%RH.
 
 compatible: "edge,fake-th"
 

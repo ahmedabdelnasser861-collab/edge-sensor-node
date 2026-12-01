@@ -1,13 +1,4 @@
-//! Publish JSON lines to any number of TCP clients.
-//!
-//! Protocol: newline-delimited JSON ("JSON lines"), one object per line,
-//! server-to-client only. A client receives a `hello` line on connect and
-//! then every output from the moment it connected. Try it with
-//! `nc <gateway> 5000`.
-//!
-//! A background thread accepts connections. Sending happens on the caller's
-//! thread with a short write timeout per client, so one stuck client cannot
-//! block the gateway for long; a client whose write fails is dropped.
+//! Sends JSON lines to TCP clients.
 
 use std::io::{self, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream, ToSocketAddrs};
@@ -24,8 +15,7 @@ pub struct Broadcaster {
 }
 
 impl Broadcaster {
-    /// Listen on `addr` (port 0 = any free port) and accept clients in a
-    /// background thread. `hello` is sent to each client as its first line.
+    /// Listen on `addr` and accept clients in a background thread.
     pub fn bind<A: ToSocketAddrs>(addr: A, hello: String) -> io::Result<Self> {
         let listener = TcpListener::bind(addr)?;
         let local_addr = listener.local_addr()?;
@@ -73,8 +63,7 @@ fn prepare(mut stream: TcpStream, hello: &str) -> io::Result<TcpStream> {
     Ok(stream)
 }
 
-/// A panic in another thread while holding the lock must not take the
-/// gateway down: the client list is still usable, so ignore poisoning.
+/// Ignore mutex poisoning: the client list is still usable.
 fn lock(m: &Mutex<Vec<TcpStream>>) -> MutexGuard<'_, Vec<TcpStream>> {
     m.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }

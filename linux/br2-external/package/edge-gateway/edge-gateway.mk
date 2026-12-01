@@ -13,12 +13,7 @@ EDGE_GATEWAY_LICENSE = Apache-2.0
 # Do not copy the developer's host build output into the build directory.
 EDGE_GATEWAY_OVERRIDE_SRCDIR_RSYNC_EXCLUSIONS = --exclude target
 
-# The cargo infrastructure vendors crate dependencies in the *download*
-# step, which Buildroot skips for local sources, while the build runs
-# `cargo build --offline --locked`. So fetch exactly the crates pinned in
-# Cargo.lock into Buildroot's cargo home (inside DL_DIR) first. For a
-# release, switch to SITE_METHOD=git with a tag and a .hash file: then
-# Buildroot vendors the crates and the tarball hash covers them too.
+# Local source skips Buildroot's crate vendoring, so fetch the locked crates first.
 define EDGE_GATEWAY_FETCH_CRATES
 	cd $(@D) && \
 	$(TARGET_MAKE_ENV) $(PKG_CARGO_ENV) \

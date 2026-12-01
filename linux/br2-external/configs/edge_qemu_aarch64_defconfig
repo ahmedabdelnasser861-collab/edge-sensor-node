@@ -1,15 +1,6 @@
-# Edge gateway image for QEMU "virt" (64-bit ARM, Cortex-A53).
-#
-# Based on Buildroot's configs/qemu_aarch64_virt_defconfig (2026.02.3) with
-# two build-time changes:
-#  - prebuilt Bootlin glibc toolchain instead of building GCC (saves ~30 min;
-#    glibc matches Rust's aarch64-unknown-linux-gnu target)
-#  - no host QEMU build: the edge-linux image already ships qemu-system-aarch64
-#
-# Build:  make -C /br/buildroot BR2_EXTERNAL=<repo>/linux/br2-external \
-#              O=/br/output/edge edge_qemu_aarch64_defconfig && make -C /br/output/edge
+# Buildroot config: QEMU aarch64 virt, Bootlin toolchain, edge-gateway.
+# Based on qemu_aarch64_virt_defconfig from Buildroot 2026.02.3.
 
-# Architecture
 BR2_aarch64=y
 
 # Toolchain: prebuilt Bootlin aarch64 glibc "stable"

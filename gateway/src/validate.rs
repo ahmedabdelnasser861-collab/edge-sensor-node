@@ -1,16 +1,10 @@
-//! Plausibility check of decoded values.
-//!
-//! A frame can be well-formed (correct CRC) and still carry impossible
-//! values, e.g. from a node with faulty firmware. The node already filters
-//! such readings, but the gateway does not rely on that (defence in depth).
+//! Bounds check of decoded values.
 
 use std::fmt;
 
 use crate::frame::Measurement;
 
 /// Accepted ranges, inclusive, in wire units (0.01 °C, 0.01 %RH).
-/// Defaults: the measuring range of a typical digital T/RH sensor
-/// (-40..125 °C, 0..100 %RH), the same limits the node uses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Bounds {
     pub temp_min_cdeg: i16,

@@ -1,15 +1,5 @@
 /*
- * Sensor thread: samples the ambient sensor at a fixed period and pushes
- * raw readings into sample_q.
- *
- * Design rules:
- *  - Fixed rate without drift: we sleep until an absolute deadline
- *    (K_TIMEOUT_ABS_MS), not "period after we finished", so execution time
- *    and jitter do not accumulate.
- *  - The producer never blocks on the consumer: if the queue is full we drop
- *    the OLDEST sample (fresh data matters more than old data) and count it.
- *  - Counters are atomics, so this high-priority thread never waits on a
- *    lock held by a lower-priority thread.
+ * Sensor thread: reads the sensor at 10 Hz and queues the samples.
  *
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -37,12 +27,7 @@ static atomic_t range_errors;
 static atomic_t queue_drops;
 static atomic_t overruns;
 
-/*
- * Plausibility limits: the measuring range of a typical digital T/RH
- * sensor (e.g. SHT4x: -40..125 °C, 0..100 %RH). Anything outside cannot be
- * a valid measurement and must not reach the filter, where one bad value
- * would distort the average for a whole window.
- */
+/* Plausibility limits (typical T/RH sensor range, e.g. SHT4x) */
 #define TEMP_MIN_MC (-40000)
 #define TEMP_MAX_MC 125000
 #define RH_MIN_MPCT 0
@@ -128,9 +113,7 @@ static void sensor_thread(void *p1, void *p2, void *p3)
 				rc);
 		}
 
-		/* Alive: feed even if the sensor failed. The watchdog checks that
-		 * the thread runs, sensor health is reported separately.
-		 */
+		/* Alive: feed even if the sensor failed. */
 		supervisor_feed(APP_THREAD_SENSOR);
 
 		deadline += period;
