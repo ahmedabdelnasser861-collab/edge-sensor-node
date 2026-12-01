@@ -32,6 +32,14 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
     && chmod -R a+rwX /opt/rustup /opt/cargo \
     && rustc --version && cargo --version
 
+# 32-bit C runtime, so the end-to-end test can run the Zephyr node binary
+# (native_sim builds a 32-bit executable) next to QEMU in this container:
+# the e2e test then uses exactly the binary that Twister tested.
+# lib32gcc-s1: glibc dlopen()s libgcc_s for pthread_exit (native_sim runs
+# each Zephyr thread on a host pthread); ldd does not show it.
+RUN apt-get update && apt-get install -y --no-install-recommends libc6-i386 lib32gcc-s1 \
+    && rm -rf /var/lib/apt/lists/*
+
 # Writable HOME when running as an arbitrary UID.
 ENV HOME=/tmp/home
 RUN mkdir -p /tmp/home && chmod 1777 /tmp/home
