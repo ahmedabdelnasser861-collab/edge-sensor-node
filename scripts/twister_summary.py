@@ -8,6 +8,7 @@ summary. Exits with 1 if the report is missing.
 """
 
 import json
+import os
 import sys
 
 ICON = {"passed": "✅", "failed": "❌", "error": "❌", "skipped": "⏭️", "filtered": "⏭️"}
@@ -33,7 +34,11 @@ def main() -> int:
     suites_passed = sum(1 for s in suites if s.get("status") == "passed")
 
     print("## Twister results (native_sim, simulation only)\n")
-    print(f"Zephyr `{env.get('zephyr_version', '?')}`, toolchain `{env.get('toolchain', '?')}`\n")
+    # A shallow CI checkout has no tags, so Twister only knows the commit;
+    # ci.sh passes the revision pinned in west.yml for readability.
+    zephyr = os.environ.get("ZEPHYR_REVISION") or env.get("zephyr_version", "?")
+    print(f"Zephyr `{zephyr}` (commit `{env.get('zephyr_version', '?')}`), "
+          f"toolchain `{env.get('toolchain', '?')}`\n")
     print(f"**{suites_passed}/{len(suites)} scenarios passed, "
           f"{cases_passed}/{cases_total} test cases passed**\n")
     print("| Scenario | Result | Test cases | Time |")

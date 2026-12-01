@@ -41,5 +41,6 @@ rc=0
 west twister -T tests -T app -p "$PLATFORM" -O build/twister --inline-logs || rc=$?
 
 section "Summary"
-python3 scripts/twister_summary.py build/twister/twister.json | tee build/twister/summary.md
+ZEPHYR_REVISION="$(cd "$TOPDIR" && west list -f "{revision}" zephyr)" \
+    python3 scripts/twister_summary.py build/twister/twister.json | tee build/twister/summary.md
 exit "$rc"
